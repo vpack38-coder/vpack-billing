@@ -7,12 +7,14 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%237c3aed'/%3E%3Cpath d='M20 16h18l8 8v24H20z' fill='%23fff'/%3E%3Cpath d='M25 30h16M25 36h16M25 42h10' stroke='%237c3aed' stroke-width='3'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 :root{--g:#40982A;--gd:#2f7a1e;--r:#CC0C07;--p:#1d5fc4;--pk:#c2185b;--bd:#b9cbe4;--bg:#eef4fc;--tx:#1b2433;--mu:#5f6b7d;--nv:#173f7a}
 *{box-sizing:border-box}
 body{margin:0;font:13px Tahoma,Arial,sans-serif;color:var(--tx);background:var(--bg);overflow:hidden}
 button,input,select,textarea{font:inherit}
-input,select,textarea{border:1px solid var(--bd);border-radius:4px;padding:3px 6px;background:#fff;height:26px}
+input,select,textarea{border:1px solid var(--bd);border-radius:4px;padding:4px 7px;background:#fff;height:30px;font-size:14px}
+.need{background:#fff6bf!important;border-color:#e2b400!important}
 textarea{height:auto}
 input:focus,select:focus,textarea:focus{outline:2px solid #a9c8f3;border-color:var(--p)}
 .btn{border:1px solid var(--bd);background:#fff;border-radius:4px;padding:3px 10px;height:26px;cursor:pointer;white-space:nowrap}
@@ -66,7 +68,7 @@ aside .mini b{color:var(--nv)}
 .card.nohead{padding-top:8px}
 .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end}
 .f{display:flex;flex-direction:column;gap:2px}
-.f label{font-size:11px;color:var(--mu)}
+.f label{font-size:12px;color:var(--mu)}
 .mu{color:var(--mu)}.r{text-align:right}.c{text-align:center}.nw{white-space:nowrap}
 table.t{border-collapse:collapse;width:100%;background:#fff}
 table.t th,table.t td{border-bottom:1px solid #eceef1;padding:3px 6px;vertical-align:top}
@@ -100,6 +102,7 @@ table.t tfoot td{font-weight:bold;border-top:1px solid var(--bd);background:#faf
 #login{max-width:360px;margin:12vh auto;padding-top:0}
 body:has(#login[style*=block]){overflow:auto}
 /* ---------- print preview ---------- */
+#rptPrint{display:none}
 #pv{position:fixed;inset:0;background:#525659;z-index:20;overflow:auto;display:none}
 .pv-bar{position:sticky;top:0;background:#323639;color:#fff;padding:7px 12px;display:flex;gap:12px;align-items:center;z-index:2}
 .pv-bar label{display:flex;gap:4px;align-items:center;cursor:pointer}
@@ -110,6 +113,9 @@ body:has(#login[style*=block]){overflow:auto}
   @page{size:A4;margin:0}
   body{background:#fff}
   #app,#toast,#busy,.modal,.pv-bar,#login{display:none!important}
+  body.rpt #pv{display:none!important}
+  body.rpt #rptPrint{display:block!important;padding:8mm}
+  body.rpt.land{} 
   body{overflow:visible}
   #pv{position:static;display:block!important;background:#fff;overflow:visible}
   #pages{padding:0}
@@ -159,6 +165,29 @@ body:has(#login[style*=block]){overflow:auto}
 .d-sign .ln{border-bottom:1px dotted #555;margin:0 6px 4px;height:16px;font-size:12px}
 .d-sign .dt{font-size:10.5px;color:#555;margin-top:4px}
 .d-pg{font-size:10px;color:#777;text-align:right;margin-top:5px}
+/* ---------- report sheet ---------- */
+.rpt{background:#fff;width:1000px;padding:18px 22px;margin:0 auto;font:13px Tahoma,Arial,sans-serif;color:#111;border:1px solid #c9d6e8;box-shadow:0 1px 4px #0001}
+.rpt .rh{display:flex;align-items:center;gap:14px;border-bottom:3px solid #40982A;padding-bottom:8px;margin-bottom:10px}
+.rpt .rl svg{height:44px;width:auto;display:block}
+.rpt .rt{font-size:18px;font-weight:bold;color:#173f7a}
+.rpt .rs{font-size:14px;color:#c2185b;font-weight:bold}
+.rpt .rd{margin-left:auto;font-size:11px;color:#777}
+.rpt .rk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.rpt .rk div{background:#f3f7fd;border:1px solid #d6e2f3;border-radius:6px;padding:6px 9px;display:flex;flex-direction:column}
+.rpt .rk span{font-size:11.5px;color:#5f6b7d}
+.rpt .rk b{font-size:15px}
+.rpt .rk small{font-size:11px;font-weight:normal}
+.rpt .rsec{margin-bottom:12px;break-inside:avoid}
+.rpt .rst{font-weight:bold;color:#173f7a;margin-bottom:4px;font-size:13.5px}
+.rpt table{width:100%;border-collapse:collapse;font-size:12.5px}
+.rpt th{background:#e8f0fb;color:#173f7a;text-align:left;padding:4px 6px;border:1px solid #c9d6e8;white-space:nowrap}
+.rpt td{padding:3px 6px;border:1px solid #dde5f0}
+.rpt tbody tr:nth-child(even) td{background:#f9fbfe}
+.rpt tfoot td{font-weight:bold;background:#f1f5fb}
+.rpt .r{text-align:right}
+.rpt .rno{color:#999;padding:4px 6px;font-size:12px}
+.rpt .r2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media print{ #rptPrint .rpt{width:auto;border:0;box-shadow:none;padding:0} }
 </style>
 </head>
 <body>
@@ -206,6 +235,7 @@ body:has(#login[style*=block]){overflow:auto}
   <div id="pages"></div>
 </div>
 
+<div id="rptPrint"></div>
 <div id="busy"><span>กำลังบันทึก...</span></div>
 <div id="toast"></div>
 
@@ -292,7 +322,7 @@ function parseBE(s) {
 }
 const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + (+n || 0))); return t.toISOString().slice(0, 10); };
 const lastDayOfMonth = iso => { const [y, m] = iso.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
-const dateInput = (id, iso) => `<input id="${id}" class="dt" value="${be(iso)}" placeholder="วว/ดด/ปปปป" style="width:96px">`;
+const dateInput = (id, iso) => `<input id="${id}" class="dt" value="${be(iso)}" placeholder="วว/ดด/ปปปป" style="width:110px">`;
 function readDate(id, label, required = true) {
   const v = parseBE($(id).value);
   if (v === null || (required && !v)) { $(id).focus(); throw new Error('กรุณาใส่' + label + ' แบบ วว/ดด/ปปปป เช่น ' + be(todayISO())); }
@@ -404,11 +434,12 @@ const ICON = {
   bl: `<svg viewBox="0 0 64 64"><path d="M6 16h20l5 6h27v32H6z" fill="#e0a526"/><rect x="12" y="10" width="34" height="30" rx="1" fill="#fff" stroke="#94a3b8" stroke-width="1.5" transform="rotate(-6 29 25)"/><rect x="16" y="13" width="34" height="30" rx="1" fill="#fff" stroke="#94a3b8" stroke-width="1.5" transform="rotate(4 33 28)"/><path d="M6 26h52v28H6z" fill="#f6c343"/><path d="M24 40l5 5 11-11" stroke="#40982A" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   paid: `<svg viewBox="0 0 64 64"><ellipse cx="26" cy="46" rx="18" ry="6" fill="#b7791f"/><rect x="8" y="34" width="36" height="12" fill="#d69e2e"/><ellipse cx="26" cy="34" rx="18" ry="6" fill="#f6e05e"/><ellipse cx="40" cy="30" rx="18" ry="6" fill="#b7791f"/><rect x="22" y="18" width="36" height="12" fill="#d69e2e"/><ellipse cx="40" cy="18" rx="18" ry="6" fill="#faf089"/><text x="40" y="22" font-size="10" font-weight="bold" fill="#975a16" text-anchor="middle" font-family="Tahoma">฿</text></svg>`,
   cust: `<svg viewBox="0 0 64 64"><circle cx="22" cy="22" r="9" fill="#60a5fa"/><path d="M6 52c0-10 7-17 16-17s16 7 16 17z" fill="#3b82f6"/><circle cx="42" cy="20" r="10" fill="#f59e0b"/><path d="M24 54c0-11 8-19 18-19s18 8 18 19z" fill="#d97706"/></svg>`,
+  rpt: `<svg viewBox="0 0 64 64"><rect x="8" y="6" width="48" height="52" rx="4" fill="#fff" stroke="#64748b" stroke-width="2"/><rect x="16" y="36" width="7" height="14" fill="#3b82f6"/><rect x="28" y="26" width="7" height="24" fill="#40982A"/><rect x="40" y="18" width="7" height="32" fill="#CC0C07"/><path d="M15 14h24" stroke="#94a3b8" stroke-width="3"/></svg>`,
   home: `<svg viewBox="0 0 64 64"><path d="M8 30L32 8l24 22" stroke="#c2185b" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M15 28v26h34V28" fill="#fde7ef" stroke="#c2185b" stroke-width="3"/><rect x="27" y="38" width="10" height="16" fill="#c2185b"/></svg>`,
   app: `<svg viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="12" fill="#7c3aed"/><path d="M20 16h18l8 8v24H20z" fill="#fff"/><path d="M25 30h16M25 36h16M25 42h10" stroke="#7c3aed" stroke-width="3"/></svg>`
 };
 
-const TABS = [['overview', 'หน้าหลัก', 'home'], ['jobs', 'รับงาน / บันทึกงาน', 'jobs'], ['dn', 'ใบส่งของ', 'dn'], ['inv', 'ใบแจ้งหนี้', 'inv'], ['bl', 'ใบวางบิล', 'bl'], ['pay', 'รับชำระ / ปิดจ๊อบ', 'paid'], ['cust', 'ข้อมูลลูกค้า', 'cust']];
+const TABS = [['overview', 'หน้าหลัก', 'home'], ['jobs', 'รับงาน / บันทึกงาน', 'jobs'], ['dn', 'ใบส่งของ', 'dn'], ['inv', 'ใบแจ้งหนี้', 'inv'], ['bl', 'ใบวางบิล', 'bl'], ['pay', 'รับชำระ / ปิดจ๊อบ', 'paid'], ['rpt', 'รายงาน', 'rpt'], ['cust', 'ข้อมูลลูกค้า', 'cust']];
 function counts() {
   const D = S.data;
   return {
@@ -425,11 +456,11 @@ function counts() {
 function render() {
   const c = counts(), badge = { jobs: c.shop, dn: c.wait, inv: c.dnOpen, bl: c.invOpen, pay: c.waitTax };
   const item = ([k, t, ic]) => `<a class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${ICON[ic]}${t}${badge[k] ? `<span class="bdg">${badge[k]}</span>` : ''}</a>`;
-  $('tabs').innerHTML = item(TABS[0]) + '<div class="grp">เอกสาร</div>' + TABS.slice(1, 6).map(item).join('') + '<div class="grp">ข้อมูลหลัก</div>' + item(TABS[6]);
+  $('tabs').innerHTML = item(TABS[0]) + '<div class="grp">เอกสาร</div>' + TABS.slice(1, 6).map(item).join('') + '<div class="grp">รายงาน</div>' + item(TABS[6]) + '<div class="grp">ข้อมูลหลัก</div>' + item(TABS[7]);
   $('mini').innerHTML = `อยู่ในโรงปั๊ม <b>${c.shop}</b> งาน<br>พร้อมส่ง <b>${c.wait}</b> รายการ<br>ใบส่งของรอออกใบแจ้งหนี้ <b>${c.dnOpen}</b><br>ใบแจ้งหนี้รอวางบิล <b>${c.invOpen}</b><br>ค้างชำระ <b>${money(c.unpaidAmt)}</b><br>รอใบกำกับ (Autoflight) <b>${c.waitTax}</b> ใบ`;
   $('statusbar').innerHTML = `<span>ผู้ใช้: ${esc(S.user?.email || '')}</span><span>วันที่ ${be(todayISO())}</span><span>ลูกค้า ${S.data.customers.filter(x => x.active).length} ราย</span><span>งานทั้งหมด ${S.data.jobs.length} รายการ</span><span id="liveSt" style="margin-left:auto"></span><span>V-pack Billing</span>`;
   drawStatus();
-  ({ overview: vOverview, jobs: vJobs, dn: vDn, inv: vInv, bl: vBl, pay: vPay, cust: vCust })[S.tab]();
+  ({ overview: vOverview, jobs: vJobs, dn: vDn, inv: vInv, bl: vBl, pay: vPay, rpt: vRpt, cust: vCust })[S.tab]();
 }
 function withCrumb(fn, key) {
   return function () { fn(); const t = TABS.find(x => x[0] === key); $('view').insertAdjacentHTML('afterbegin', `<div class="crumb">${ICON[t[2]]}${t[1]}</div>`); };
@@ -523,18 +554,18 @@ function vJobs() {
   <div class="card"><h3>${e.id ? 'แก้ไขงาน' : 'บันทึกงานที่ลูกค้าส่งมา'}</h3>
     <div class="row">
       <div class="f"><label>วันที่รับงาน</label>${dateInput('jRecv', e.recv_date)}</div>
-      <div class="f"><label>ลูกค้า *</label><select id="jCust" style="width:250px">${custOptions(e.customer_id, '<option value="">-- เลือกลูกค้า --</option>')}</select></div>
-      <div class="f"><label>เลขที่ PO / อ้างอิง</label><input id="jPo" value="${esc(e.po_no)}" style="width:110px"></div>
-      <div class="f"><label>ประเภทงาน</label><input id="jType" list="dlTypes" value="${esc(e.job_type)}" style="width:105px"></div>
-      <div class="f"><label>รายการ *</label><input id="jDesc" value="${esc(e.description)}" style="width:300px" placeholder="เช่น Gift Voucher M Pass"></div>
+      <div class="f"><label>ลูกค้า *</label><select id="jCust" style="width:320px">${custOptions(e.customer_id, '<option value="">-- เลือกลูกค้า --</option>')}</select></div>
+      <div class="f"><label>เลขที่ PO / อ้างอิง</label><input id="jPo" value="${esc(e.po_no)}" style="width:150px"></div>
+      <div class="f"><label>ประเภทงาน</label><input id="jType" list="dlTypes" value="${esc(e.job_type)}" style="width:330px"></div>
+      <div class="f"><label>รายการ *</label><input id="jDesc" value="${esc(e.description)}" style="width:420px" placeholder="เช่น Gift Voucher M Pass"></div>
     </div>
     <div class="row" style="margin-top:6px">
-      <div class="f"><label>จำนวน</label><input id="jQty" class="r" value="${e.qty ? qtyFmt(e.qty) : ''}" style="width:85px"></div>
-      <div class="f"><label>หน่วย</label><input id="jUnit" list="dlUnits" value="${esc(e.unit)}" style="width:65px"></div>
-      <div class="f"><label>ราคา/หน่วย</label><input id="jPrice" class="r" value="${e.unit_price ? e.unit_price : ''}" style="width:85px"></div>
-      <div class="f"><label>จำนวนเงิน</label><input id="jAmt" class="r" value="${num(e.amount) ? money(e.amount) : ''}" style="width:105px" placeholder="เหมาจ่าย/ใส่ทีหลังได้"></div>
+      <div class="f"><label>จำนวน</label><input id="jQty" class="r" value="${e.qty ? qtyFmt(e.qty) : ''}" style="width:120px"></div>
+      <div class="f"><label>หน่วย</label><input id="jUnit" list="dlUnits" value="${esc(e.unit)}" style="width:90px"></div>
+      <div class="f"><label>ราคา/หน่วย</label><input id="jPrice" class="r" value="${e.unit_price ? e.unit_price : ''}" style="width:120px"></div>
+      <div class="f"><label>จำนวนเงิน</label><input id="jAmt" class="r" value="${num(e.amount) ? money(e.amount) : ''}" style="width:140px" placeholder="เหมาจ่าย/ใส่ทีหลังได้"></div>
       <div class="f"><label>กำหนดส่ง</label>${dateInput('jDue', e.due_date)}</div>
-      <div class="f"><label>หมายเหตุ (พิมพ์ใต้รายการ)</label><input id="jNote" value="${esc(e.note)}" style="width:220px"></div>
+      <div class="f"><label>หมายเหตุ (พิมพ์ใต้รายการ)</label><input id="jNote" value="${esc(e.note)}" style="width:330px"></div>
       ${!e.id ? `<label style="display:flex;gap:4px;align-items:center" title="ไม่ติ๊ก = ส่งเข้าโรงปั๊ม (รอปั๊ม)"><input type="checkbox" id="jReady" style="height:auto" ${S.jobReady !== false ? 'checked' : ''}> ปั๊มเสร็จแล้ว พร้อมส่ง</label>` : ''}
       <button class="btn pri" id="jSave">${e.id ? 'บันทึกการแก้ไข' : '+ บันทึกงาน'}</button>
       <button class="btn" id="jClear">${e.id ? 'ยกเลิกแก้ไข' : 'ล้าง'}</button>
@@ -556,7 +587,7 @@ function vJobs() {
     ${list.map(j => `<tr>
       <td class="nw">${be(j.recv_date)}${j.job_no ? `<div class="mu" style="font-size:11px">${esc(j.job_no)}</div>` : ''}</td><td class="cn" title="${esc(custName(j.customer_id))}">${esc(custName(j.customer_id))}</td><td class="nw">${esc(j.po_no)}</td>
       <td style="min-width:220px">${esc(jobTitle(j))}${jobExtra(j)}${j.note ? `<div class="mu" style="font-size:11px">${esc(j.note)}</div>` : ''}</td>
-      <td class="r nw">${qtyFmt(j.qty)} ${esc(j.unit || '')}${floorInfo(j)}</td><td class="r">${num(j.amount) ? money(j.amount) : '<span style="color:var(--r)">ยังไม่ใส่ราคา</span>'}</td>
+      <td class="r nw">${qtyFmt(j.qty)} ${esc(j.unit || '')}${floorInfo(j)}</td><td class="r nw" style="${num(j.amount) ? '' : 'background:#fff6bf'}">${num(j.amount) ? money(j.amount) : '<span style="color:var(--r)">ยังไม่ใส่ราคา</span>'}</td>
       <td class="nw" style="${j.due_date && !j.dn_no && j.due_date < todayISO() ? 'color:var(--r);font-weight:bold' : ''}">${be(j.due_date)}</td>
       <td>${stBadge(j.status)}</td><td class="nw">${j.dn_no ? `<span class="lnk" onclick="printDn('${j.dn_no}')">${j.dn_no}</span>` : ''}</td>
       <td class="nw">${j.inv_no ? `<span class="lnk" onclick="printInv('${j.inv_no}')">${j.inv_no}</span>` : ''}</td>
@@ -566,6 +597,13 @@ function vJobs() {
     </tbody></table></div>
   </div>`;
   const calc = () => { const q = num($('jQty').value), p = num($('jPrice').value); if (p && $('jPrice').value.trim()) $('jAmt').value = money(r2(q * p)); };
+  const need = () => {
+    const mark = (id, on) => $(id) && $(id).classList.toggle('need', !!on);
+    mark('jCust', !$('jCust').value); mark('jDesc', !$('jDesc').value.trim()); mark('jQty', !num($('jQty').value));
+    const noPrice = !num($('jPrice').value) && !num($('jAmt').value); mark('jPrice', noPrice); mark('jAmt', noPrice);
+  };
+  ['jCust', 'jDesc', 'jQty', 'jPrice', 'jAmt'].forEach(id => { $(id).addEventListener('input', () => setTimeout(need)); $(id).addEventListener('change', need); });
+  need();
   $('jQty').oninput = calc; $('jPrice').oninput = calc;
   $('jSave').onclick = saveJob;
   $('jClear').onclick = () => { S.editJob = null; vJobs(); };
@@ -930,6 +968,134 @@ function vBl() {
   $('fbMon').onchange = e => { f.blMonth = e.target.value; vBl(); };
 }
 
+/* ---------- รายงาน ---------- */
+const localDate = ts => { if (!ts) return ''; const d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const pct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '-';
+function vRpt() {
+  const f = S.f;
+  f.rptType ||= 'day'; f.rptDate ||= todayISO(); f.rptMonth ||= todayISO().slice(0, 7);
+  const months = [...new Set([todayISO().slice(0, 7), ...S.data.invoices.map(i => monthKey(i.doc_date)), ...S.data.jobs.map(j => monthKey(j.recv_date))].filter(Boolean))].sort().reverse();
+  $('view').innerHTML = `
+  <div class="card nohead"><div class="row">
+    <div class="f"><label>รายงาน</label><select id="rpType">${[['day', 'รายงานประจำวัน'], ['month', 'รายงานประจำเดือน'], ['ar', 'ลูกหนี้ค้างชำระ / อายุหนี้']].map(([v, t]) => `<option value="${v}" ${f.rptType === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    ${f.rptType === 'day' ? `<div class="f"><label>วันที่</label>${dateInput('rpDate', f.rptDate)}</div><button class="btn sm" id="rpPrev">◀</button><button class="btn sm" id="rpNext">▶</button>` : ''}
+    ${f.rptType === 'month' ? `<div class="f"><label>เดือน</label><select id="rpMonth">${months.map(k => `<option value="${k}" ${k === f.rptMonth ? 'selected' : ''}>${monthBE(k)}</option>`).join('')}</select></div>` : ''}
+    <span style="flex:1"></span>
+    <button class="btn" id="rpImg">📷 บันทึกเป็นรูป (ส่ง LINE)</button>
+    <button class="btn ok" id="rpPrint">🖨 พิมพ์</button>
+  </div></div>
+  <div style="overflow:auto"><div id="rptSheet" class="rpt">${f.rptType === 'day' ? rptDay(f.rptDate) : f.rptType === 'month' ? rptMonth(f.rptMonth) : rptAR()}</div></div>`;
+  $('rpType').onchange = e => { f.rptType = e.target.value; vRpt(); };
+  if ($('rpDate')) {
+    $('rpDate').onchange = () => { const v = parseBE($('rpDate').value); if (v) { f.rptDate = v; vRpt(); } };
+    $('rpPrev').onclick = () => { f.rptDate = addDays(f.rptDate, -1); vRpt(); };
+    $('rpNext').onclick = () => { f.rptDate = addDays(f.rptDate, 1); vRpt(); };
+  }
+  if ($('rpMonth')) $('rpMonth').onchange = e => { f.rptMonth = e.target.value; vRpt(); };
+  $('rpPrint').onclick = () => { $('rptPrint').innerHTML = `<div class="rpt">${$('rptSheet').innerHTML}</div>`; document.body.classList.add('rpt'); window.print(); };
+  $('rpImg').onclick = rptImage;
+}
+window.addEventListener('afterprint', () => document.body.classList.remove('rpt'));
+async function rptImage() {
+  if (!window.html2canvas) return toast('โหลดตัวสร้างรูปไม่ได้ ลองกด Ctrl+F5', true);
+  const el = $('rptSheet');
+  try {
+    const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff' });
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    let copied = false;
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } catch (e) {}
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'รายงาน-' + (S.f.rptType === 'day' ? be(S.f.rptDate).replace(/\//g, '-') : S.f.rptType === 'month' ? monthBE(S.f.rptMonth).replace('/', '-') : be(todayISO()).replace(/\//g, '-')) + '.png';
+    a.click();
+    toast(copied ? 'บันทึกรูปแล้ว และคัดลอกไว้ — เปิด LINE แล้วกด Ctrl+V วางได้เลย' : 'บันทึกรูปลงเครื่องแล้ว (โฟลเดอร์ดาวน์โหลด)');
+  } catch (e) { toast('สร้างรูปไม่สำเร็จ: ' + errMsg(e), true); }
+}
+const rHead = (title, sub) => `<div class="rh"><div class="rl">${LOGO}</div><div><div class="rt">${title}</div><div class="rs">${sub}</div></div><div class="rd">พิมพ์ ${be(todayISO())} ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}</div></div>`;
+const rKpi = items => `<div class="rk">${items.map(([k, v, c]) => `<div><span>${k}</span><b style="${c ? 'color:' + c : ''}">${v}</b></div>`).join('')}</div>`;
+const rTable = (title, cols, rows, foot) => `<div class="rsec"><div class="rst">${title}</div>${rows.length ? `<table><thead><tr>${cols.map(c => `<th class="${c[1] || ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td class="${cols[i][1] || ''}">${v}</td>`).join('')}</tr>`).join('')}</tbody>${foot ? `<tfoot><tr>${foot.map((v, i) => `<td class="${cols[i][1] || ''}">${v}</td>`).join('')}</tr></tfoot>` : ''}</table>` : '<div class="rno">— ไม่มีรายการ —</div>'}</div>`;
+function rptDay(d) {
+  const D = S.data;
+  const recv = D.jobs.filter(j => j.source === 'floor' ? j.recv_date === d : false);
+  const recvOffice = D.jobs.filter(j => j.source !== 'floor' && j.recv_date === d && j.job_type !== 'ค่าบล็อค');
+  const done = D.jobs.filter(j => localDate(j.finished_at) === d);
+  const dns = D.deliveries.filter(x => x.doc_date === d && x.status !== 'ยกเลิก');
+  const invs = D.invoices.filter(x => x.doc_date === d && x.status !== 'ยกเลิก');
+  const paid = D.invoices.filter(x => x.paid_date === d && ['ชำระแล้ว', 'ปิดแล้ว'].includes(x.status));
+  const shop = D.jobs.filter(j => ['รอปั๊ม', 'กำลังปั๊ม'].includes(j.status)).sort((a, b) => a.recv_date.localeCompare(b.recv_date));
+  const good = done.reduce((t, j) => t + num(j.qty_good), 0), waste = done.reduce((t, j) => t + num(j.qty_waste), 0);
+  const allRecv = [...recv, ...recvOffice];
+  return rHead('รายงานประจำวัน — งานปั๊ม', 'วันที่ ' + be(d)) + rKpi([
+    ['รับงานเข้า', allRecv.length + ' งาน'], ['ปั๊มเสร็จ', done.length + ' งาน'], ['ยอดดี / เสีย', fmtQ(good) + ' / ' + fmtQ(waste) + ` <small>(${pct(waste, good + waste)})</small>`, waste ? '#b91c1c' : ''],
+    ['ออกใบส่งของ', dns.length + ' ใบ · ' + money(dns.reduce((t, x) => t + dnAmount(x), 0))], ['ออกใบแจ้งหนี้', invs.length + ' ใบ · ' + money(invs.reduce((t, x) => t + num(x.total), 0))],
+    ['รับชำระ', paid.length + ' ใบ · ' + money(paid.reduce((t, x) => t + num(x.paid_amount), 0)), '#166534'], ['ค้างในโรงปั๊ม', shop.length + ' งาน', shop.length ? '#c2410c' : '']])
+    + rTable('📥 งานรับเข้า', [['เลขที่งาน'], ['ลูกค้า'], ['งาน'], ['จำนวนรับ', 'r'], ['บล็อก'], ['รับโดย']],
+      allRecv.map(j => [esc(j.job_no || ''), esc(custName(j.customer_id)), esc(jobTitle(j)), fmtQ(j.qty_received || j.qty) + ' ' + esc(j.unit || ''), esc(j.block_status && j.block_status !== 'ไม่ใช้บล็อก' ? j.block_status : '-'), esc(j.received_by || (j.source === 'floor' ? '' : 'ออฟฟิศ'))]))
+    + rTable('✅ ปั๊มเสร็จ', [['เลขที่งาน'], ['ลูกค้า'], ['งาน'], ['รับ', 'r'], ['ดี', 'r'], ['เสีย', 'r'], ['สาเหตุเสีย'], ['ช่าง']],
+      done.map(j => [esc(j.job_no || ''), esc(custName(j.customer_id)), esc(jobTitle(j)), fmtQ(j.qty_received), fmtQ(j.qty_good), num(j.qty_waste) ? `<b style="color:#b91c1c">${fmtQ(j.qty_waste)}</b>` : '0', esc(j.waste_reason || '-'), esc((j.worker || '').split(' ')[0])]),
+      done.length ? ['', '', 'รวม', fmtQ(done.reduce((t, j) => t + num(j.qty_received), 0)), fmtQ(good), fmtQ(waste), '', ''] : null)
+    + rTable('🚚 ใบส่งของ', [['เลขที่'], ['ลูกค้า'], ['รายการ'], ['ยอด', 'r']],
+      dns.map(x => [x.dn_no, esc(custName(x.customer_id)), dnJobs(x).length + ' รายการ', money(dnAmount(x))]))
+    + rTable('💰 รับชำระ', [['ใบแจ้งหนี้'], ['ลูกค้า'], ['วิธี / อ้างอิง'], ['หัก ณ ที่จ่าย', 'r'], ['รับจริง', 'r']],
+      paid.map(x => [x.inv_no, esc(custName(x.customer_id)), esc((x.pay_method || '') + ' ' + (x.pay_ref || '')), num(x.wht_amount) ? money(x.wht_amount) : '-', money(x.paid_amount)]),
+      paid.length ? ['', '', 'รวม', money(paid.reduce((t, x) => t + num(x.wht_amount), 0)), money(paid.reduce((t, x) => t + num(x.paid_amount), 0))] : null)
+    + rTable('🔧 งานค้างในโรงปั๊ม (ปัจจุบัน)', [['เลขที่งาน'], ['ลูกค้า'], ['งาน'], ['จำนวน', 'r'], ['สถานะ'], ['รับเมื่อ'], ['ค้าง (วัน)', 'r']],
+      shop.map(j => [esc(j.job_no || ''), esc(custName(j.customer_id)), esc(jobTitle(j)), fmtQ(j.qty_received || j.qty), j.status, be(j.recv_date), ago(j.recv_date) > 3 ? `<b style="color:#b91c1c">${ago(j.recv_date)}</b>` : ago(j.recv_date)]));
+}
+const fmtQ = v => num(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+function rptMonth(m) {
+  const D = S.data;
+  const invs = D.invoices.filter(i => monthKey(i.doc_date) === m && i.status !== 'ยกเลิก');
+  const paid = D.invoices.filter(i => monthKey(i.paid_date) === m && ['ชำระแล้ว', 'ปิดแล้ว'].includes(i.status));
+  const recv = D.jobs.filter(j => monthKey(j.recv_date) === m && j.job_type !== 'ค่าบล็อค');
+  const done = D.jobs.filter(j => monthKey(localDate(j.finished_at)) === m);
+  const sum = (a, k) => a.reduce((t, x) => t + num(x[k]), 0);
+  const vatI = invs.filter(i => i.vat_mode !== 'NONE'), novI = invs.filter(i => i.vat_mode === 'NONE');
+  const byC = {};
+  invs.forEach(i => { const r = byC[i.customer_id] ||= { n: 0, sub: 0, vat: 0, tot: 0 }; r.n++; r.sub += num(i.subtotal); r.vat += num(i.vat); r.tot += num(i.total); });
+  const cRows = Object.entries(byC).sort((a, b) => b[1].tot - a[1].tot);
+  const totAll = sum(invs, 'total');
+  const byW = {};
+  done.forEach(j => { const r = byW[j.worker || '-'] ||= { n: 0, g: 0, w: 0 }; r.n++; r.g += num(j.qty_good); r.w += num(j.qty_waste); });
+  const byR = {}; let wTot = 0;
+  done.filter(j => num(j.qty_waste)).forEach(j => { const k = j.waste_reason || 'ไม่ระบุ'; byR[k] = (byR[k] || 0) + num(j.qty_waste); wTot += num(j.qty_waste); });
+  const good = sum(done, 'qty_good');
+  return rHead('รายงานประจำเดือน — งานปั๊ม', 'เดือน ' + monthBE(m)) + rKpi([
+    ['ยอดขาย (ก่อน VAT)', money(sum(invs, 'subtotal'))], ['VAT', money(sum(invs, 'vat'))], ['ยอดขายรวม', money(totAll), '#1d4f9e'],
+    ['แบบมี VAT', vatI.length + ' ใบ · ' + money(sum(vatI, 'total'))], ['แบบไม่มี VAT', novI.length + ' ใบ · ' + money(sum(novI, 'total'))],
+    ['รับชำระในเดือน', money(sum(paid, 'paid_amount')) + (sum(paid, 'wht_amount') ? ` <small>(หัก ณ ที่จ่าย ${money(sum(paid, 'wht_amount'))})</small>` : ''), '#166534'],
+    ['รับงานเข้า', recv.length + ' งาน'], ['ปั๊มเสร็จ', done.length + ' งาน · ดี ' + fmtQ(good) + ' · เสีย ' + fmtQ(wTot) + ` (${pct(wTot, good + wTot)})`]])
+    + rTable('ยอดขายแยกตามลูกค้า (ตามวันที่ใบแจ้งหนี้)', [['ลูกค้า'], ['ใบ', 'r'], ['ก่อน VAT', 'r'], ['VAT', 'r'], ['รวม', 'r'], ['สัดส่วน', 'r']],
+      cRows.map(([id, r]) => [esc(custName(id)), r.n, money(r.sub), money(r.vat), money(r.tot), pct(r.tot, totAll)]),
+      cRows.length ? ['รวม', invs.length, money(sum(invs, 'subtotal')), money(sum(invs, 'vat')), money(totAll), '100%'] : null)
+    + `<div class="r2">`
+    + rTable('ผลงานช่าง', [['ช่าง'], ['งานเสร็จ', 'r'], ['ยอดดี', 'r'], ['ยอดเสีย', 'r'], ['% เสีย', 'r']],
+      Object.entries(byW).map(([w, r]) => [esc(w), r.n, fmtQ(r.g), fmtQ(r.w), pct(r.w, r.g + r.w)]))
+    + rTable('ของเสียตามสาเหตุ', [['สาเหตุ'], ['จำนวน', 'r'], ['สัดส่วน', 'r']],
+      Object.entries(byR).sort((a, b) => b[1] - a[1]).map(([k, v]) => [esc(k), fmtQ(v), pct(v, wTot)]))
+    + `</div>`;
+}
+function rptAR() {
+  const D = S.data, t = todayISO();
+  const open = D.invoices.filter(i => i.status === 'ค้างชำระ');
+  const unbilled = D.deliveries.filter(d => d.status !== 'ยกเลิก' && !d.inv_no);
+  const bk = i => { const late = i.due_date ? ago(i.due_date) : 0; return late <= 0 ? 0 : late <= 30 ? 1 : late <= 60 ? 2 : late <= 90 ? 3 : 4; };
+  const by = {};
+  open.forEach(i => { const r = by[i.customer_id] ||= [0, 0, 0, 0, 0, 0]; r[bk(i)] += num(i.total); });
+  unbilled.forEach(d => { const r = by[d.customer_id] ||= [0, 0, 0, 0, 0, 0]; r[5] += dnAmount(d); });
+  const rows = Object.entries(by).sort((a, b) => b[1].slice(0, 5).reduce((x, y) => x + y, 0) - a[1].slice(0, 5).reduce((x, y) => x + y, 0));
+  const col = k => rows.reduce((s, [, r]) => s + r[k], 0);
+  const m = v => v ? money(v) : '-';
+  const totOpen = open.reduce((s, i) => s + num(i.total), 0);
+  return rHead('ลูกหนี้ค้างชำระ / อายุหนี้ — งานปั๊ม', 'ณ วันที่ ' + be(t)) + rKpi([
+    ['ค้างชำระทั้งหมด', money(totOpen), '#1d4f9e'], ['ยังไม่ถึงกำหนด', money(col(0))], ['เกินกำหนด', money(totOpen - col(0)), '#b91c1c'],
+    ['ส่งของแล้ว ยังไม่ออกใบแจ้งหนี้', unbilled.length + ' ใบ · ' + money(col(5)), '#c2410c']])
+    + rTable('แยกตามลูกค้า (ยอดรวมตามใบแจ้งหนี้)', [['ลูกค้า'], ['ยังไม่ถึงกำหนด', 'r'], ['เกิน 1–30 วัน', 'r'], ['31–60 วัน', 'r'], ['61–90 วัน', 'r'], ['เกิน 90 วัน', 'r'], ['รวมค้างชำระ', 'r'], ['ส่งแล้วยังไม่ออกใบแจ้งหนี้', 'r']],
+      rows.map(([id, r]) => [esc(custName(id)), m(r[0]), m(r[1]), m(r[2]), m(r[3]), m(r[4]), `<b>${m(r.slice(0, 5).reduce((x, y) => x + y, 0))}</b>`, m(r[5])]),
+      rows.length ? ['รวม', m(col(0)), m(col(1)), m(col(2)), m(col(3)), m(col(4)), money(totOpen), m(col(5))] : null)
+    + rTable('รายละเอียดใบแจ้งหนี้ค้างชำระ', [['ใบแจ้งหนี้'], ['ลูกค้า'], ['วันที่'], ['ครบกำหนด'], ['ใบวางบิล'], ['ยอดรวม', 'r'], ['เกินกำหนด (วัน)', 'r']],
+      open.sort((a, b) => a.due_date.localeCompare(b.due_date)).map(i => [i.inv_no, esc(custName(i.customer_id)), be(i.doc_date), be(i.due_date), i.bl_no || '<span style="color:#c2410c">ยังไม่วางบิล</span>', money(i.total), ago(i.due_date) > 0 ? `<b style="color:#b91c1c">${ago(i.due_date)}</b>` : '-']));
+}
+
 /* ---------- ลูกค้า ---------- */
 function vCust() {
   const e = S.editCust || { credit_days: 30, vat_mode: 'EX', active: true };
@@ -958,6 +1124,7 @@ function vCust() {
   ${list.map(c => `<tr style="${c.active ? '' : 'color:#aaa'}"><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td style="font-size:12px">${esc(c.address)}</td><td>${esc(c.tax_id)}</td><td>${esc(c.branch)}</td><td class="r">${c.credit_days}</td><td>${VAT_LABEL[c.vat_mode]}</td><td>${c.active ? 'ใช้งาน' : 'ปิด'}</td>
     <td><button class="btn sm" onclick="S.editCust={...CM['${c.id}']};vCust();$('view').scrollTop=0">แก้ไข</button></td></tr>`).join('') || '<tr><td colspan="9" class="empty">ยังไม่มีลูกค้า</td></tr>'}
   </tbody></table></div></div>`;
+  const cNeed = () => $('cName').classList.toggle('need', !$('cName').value.trim()); $('cName').addEventListener('input', cNeed); cNeed();
   $('cSave').onclick = async () => {
     const row = { code: $('cCode').value.trim() || null, name: $('cName').value.trim(), tax_id: $('cTax').value.trim() || null, branch: $('cBranch').value.trim() || null,
       credit_days: parseInt($('cCredit').value, 10) || 0, vat_mode: $('cVat').value, address: $('cAddr').value.trim() || null, phone: $('cPhone').value.trim() || null,
@@ -1103,7 +1270,7 @@ function printBl(no) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && PV) closePreview(); });
 document.addEventListener('focusout', e => { if (e.target.classList?.contains('dt') && e.target.value) { const v = parseBE(e.target.value); if (v) e.target.value = be(v); } });
 vOverview = withCrumb(vOverview, 'overview'); vJobs = withCrumb(vJobs, 'jobs'); vDn = withCrumb(vDn, 'dn');
-vInv = withCrumb(vInv, 'inv'); vBl = withCrumb(vBl, 'bl'); vPay = withCrumb(vPay, 'pay'); vCust = withCrumb(vCust, 'cust');
+vInv = withCrumb(vInv, 'inv'); vBl = withCrumb(vBl, 'bl'); vPay = withCrumb(vPay, 'pay'); vRpt = withCrumb(vRpt, 'rpt'); vCust = withCrumb(vCust, 'cust');
 $('qSearch').onkeydown = e => {
   if (e.key !== 'Enter') return;
   const q = e.target.value.trim(); if (!q) return;
