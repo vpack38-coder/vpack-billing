@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V-pack ใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%237c3aed'/%3E%3Cpath d='M20 16h18l8 8v24H20z' fill='%23fff'/%3E%3Cpath d='M25 30h16M25 36h16M25 42h10' stroke='%237c3aed' stroke-width='3'/%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--g:#40982A;--gd:#2f7a1e;--r:#CC0C07;--p:#7c3aed;--bd:#d6d9de;--bg:#f4f5f7;--tx:#1f2328;--mu:#6b7280}
+*{box-sizing:border-box}
+body{margin:0;font:13px Tahoma,Arial,sans-serif;color:var(--tx);background:var(--bg)}
+button,input,select,textarea{font:inherit}
+input,select,textarea{border:1px solid var(--bd);border-radius:4px;padding:3px 6px;background:#fff;height:26px}
+textarea{height:auto}
+input:focus,select:focus,textarea:focus{outline:2px solid #c4b5fd;border-color:var(--p)}
+.btn{border:1px solid var(--bd);background:#fff;border-radius:4px;padding:3px 10px;height:26px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#f0f0f3}
+.btn.pri{background:var(--p);border-color:var(--p);color:#fff}.btn.pri:hover{background:#6d28d9}
+.btn.ok{background:var(--g);border-color:var(--g);color:#fff}.btn.ok:hover{background:var(--gd)}
+.btn.dg{color:var(--r);border-color:#f1b3b1}.btn.dg:hover{background:#fdecec}
+.btn.sm{height:22px;padding:1px 7px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+header{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--bd);padding:6px 12px;position:sticky;top:0;z-index:5}
+header .logo{width:22px;height:22px;border-radius:5px;background:var(--p);display:grid;place-items:center;color:#fff;font-weight:bold}
+header h1{font-size:14px;margin:0;font-weight:bold}
+header .sp{flex:1}
+nav{display:flex;gap:2px;background:#fff;border-bottom:1px solid var(--bd);padding:0 12px;position:sticky;top:39px;z-index:4}
+nav a{padding:7px 12px;cursor:pointer;color:var(--mu);border-bottom:2px solid transparent}
+nav a.on{color:var(--p);border-color:var(--p);font-weight:bold}
+nav a .bdg{display:inline-block;min-width:16px;padding:0 4px;border-radius:8px;background:#ede9fe;color:var(--p);font-size:11px;text-align:center;margin-left:3px}
+main{padding:10px 12px;max-width:1500px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:6px;padding:8px 10px;margin-bottom:10px}
+.card h3{margin:0 0 6px;font-size:13px;color:var(--p)}
+.row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:2px}
+.f label{font-size:11px;color:var(--mu)}
+.mu{color:var(--mu)}.r{text-align:right}.c{text-align:center}.nw{white-space:nowrap}
+table.t{border-collapse:collapse;width:100%;background:#fff}
+table.t th,table.t td{border-bottom:1px solid #eceef1;padding:3px 6px;vertical-align:top}
+
+table.t th{background:#f7f7f9;font-weight:bold;text-align:left;position:sticky;top:0;font-size:12px;color:#4b5563}
+table.t th.r{text-align:right}table.t th.c{text-align:center}
+table.t tr:hover td{background:#faf8ff}
+table.t tfoot td{font-weight:bold;border-top:1px solid var(--bd);background:#fafafa}
+.tw{max-height:calc(100vh - 330px);overflow:auto;border:1px solid var(--bd);border-radius:4px}
+.st{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;white-space:nowrap}
+.st.w{background:#fef3c7;color:#92400e}.st.d{background:#dbeafe;color:#1e40af}.st.i{background:#dcfce7;color:#166534}
+.st.x{background:#f3f4f6;color:#9ca3af;text-decoration:line-through}.st.u{background:#fee2e2;color:#991b1b}.st.p{background:#ede9fe;color:#5b21b6}
+.grid2{display:grid;grid-template-columns:minmax(380px,1fr) 1.4fr;gap:10px;align-items:start}
+@media(max-width:1100px){.grid2{grid-template-columns:1fr}}
+.sum{display:flex;gap:16px;flex-wrap:wrap;padding:6px 0}
+.sum b{font-size:14px}
+.empty{padding:14px;text-align:center;color:var(--mu)}
+.lnk{color:var(--p);cursor:pointer;text-decoration:underline}
+#toast{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;flex-direction:column;gap:6px}
+#toast div{background:#111827;color:#fff;padding:7px 12px;border-radius:5px;max-width:420px;box-shadow:0 2px 8px #0003}
+#toast div.err{background:#b91c1c}
+#busy{position:fixed;inset:0;background:#fff8;z-index:40;display:none;place-items:center}
+#busy span{background:#fff;border:1px solid var(--bd);padding:8px 16px;border-radius:6px}
+.modal{position:fixed;inset:0;background:#0006;z-index:30;display:flex;align-items:center;justify-content:center}
+.modal .box{background:#fff;border-radius:8px;padding:12px 14px;min-width:340px;max-width:92vw}
+.modal .box h3{margin:0 0 8px;font-size:14px}
+#login{max-width:340px;margin:12vh auto}
+/* ---------- print preview ---------- */
+#pv{position:fixed;inset:0;background:#525659;z-index:20;overflow:auto;display:none}
+.pv-bar{position:sticky;top:0;background:#323639;color:#fff;padding:7px 12px;display:flex;gap:12px;align-items:center;z-index:2}
+.pv-bar label{display:flex;gap:4px;align-items:center;cursor:pointer}
+.pv-bar input{height:auto}
+#pages{padding:16px 0}
+.page{width:210mm;height:296mm;margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px #0006;padding:11mm 12mm 9mm;overflow:hidden;display:flex;flex-direction:column;font:12.5px Tahoma,Arial,sans-serif;color:#111;position:relative}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  header,nav,main,#toast,#busy,.modal,.pv-bar,#login{display:none!important}
+  #pv{position:static;display:block!important;background:#fff;overflow:visible}
+  #pages{padding:0}
+  .page{margin:0;box-shadow:none;page-break-after:always;break-after:page}
+  .page:last-child{page-break-after:auto;break-after:auto}
+}
+/* ---------- document design ---------- */
+.d-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.d-co{display:flex;gap:10px;align-items:flex-start}
+.d-co img{height:48px}
+.d-word{font:bold 30px/1 Arial,sans-serif;letter-spacing:-1px;white-space:nowrap}
+.d-word .v{color:#40982A}.d-word .k{color:#CC0C07}
+.d-co .nm{font-weight:bold;font-size:14px}
+.d-co .en{font-size:10.5px;color:#444;letter-spacing:.3px}
+.d-co .ad{font-size:11px;color:#333;line-height:1.45}
+.d-title{text-align:right;min-width:62mm}
+.d-title .th{font-size:21px;font-weight:bold;color:#2f7a1e;line-height:1.1}
+.d-title .eng{font-size:11px;letter-spacing:2px;color:#555}
+.d-title .cp{display:inline-block;margin-top:5px;border:1.5px solid #CC0C07;color:#CC0C07;border-radius:3px;padding:1px 10px;font-size:11.5px;font-weight:bold}
+.d-rule{height:3px;background:linear-gradient(90deg,#40982A 0 70%,#CC0C07 70% 100%);margin:7px 0 8px}
+.d-head{display:grid;grid-template-columns:1fr 66mm;gap:8px;margin-bottom:8px}
+.d-box{border:1px solid #9aa3ad;border-radius:5px;padding:6px 9px;font-size:12px;line-height:1.5}
+.d-box .lb{font-size:10.5px;color:#555}
+.d-box .cn{font-weight:bold;font-size:13px}
+.d-kv{display:grid;grid-template-columns:auto 1fr;gap:1px 8px}
+.d-kv span:nth-child(odd){color:#555;font-size:11.5px}
+.d-kv span:nth-child(even){text-align:right;font-weight:bold}
+.d-items{flex:1;display:flex;flex-direction:column;border:1px solid #9aa3ad;border-radius:5px;overflow:hidden}
+.d-items table{width:100%;border-collapse:collapse;height:100%;font-size:12px}
+.d-items th{background:#eef6eb;color:#1f4f14;font-weight:bold;font-size:11.5px;padding:4px 5px;border-bottom:1px solid #9aa3ad;border-right:1px solid #c9d0d6;line-height:1.25}
+.d-items th small{display:block;font-weight:normal;font-size:9.5px;color:#555}
+.d-items td{padding:3px 5px;border-right:1px solid #c9d0d6;vertical-align:top;line-height:1.35}
+.d-items th:last-child,.d-items td:last-child{border-right:0}
+.d-items tr.it td{border-bottom:1px dotted #d5d9dd}
+.d-items tr.fill td{height:100%}
+.d-items .sub{font-size:10.5px;color:#555}
+.d-foot{display:grid;grid-template-columns:1fr 70mm;gap:8px;margin-top:6px}
+.d-baht{background:#eef6eb;border-radius:5px;padding:6px 9px;font-weight:bold;font-size:12.5px;display:flex;flex-direction:column;justify-content:center}
+.d-baht .lb{font-weight:normal;font-size:10.5px;color:#555}
+.d-note{font-size:11.5px;margin-top:6px;line-height:1.45}
+.d-tot{border:1px solid #9aa3ad;border-radius:5px;overflow:hidden;align-self:start}
+.d-tot div{display:flex;justify-content:space-between;padding:3px 9px;font-size:12px}
+.d-tot div+div{border-top:1px solid #e1e4e8}
+.d-tot .gt{background:#2f7a1e;color:#fff;font-weight:bold;font-size:13.5px}
+.d-sign{display:grid;gap:8px;margin-top:10px}
+.d-sign>div{border:1px solid #9aa3ad;border-radius:5px;padding:24px 8px 5px;text-align:center;font-size:11.5px}
+.d-sign .ln{border-bottom:1px dotted #555;margin:0 6px 4px;height:16px;font-size:12px}
+.d-sign .dt{font-size:10.5px;color:#555;margin-top:4px}
+.d-pg{font-size:10px;color:#777;text-align:right;margin-top:5px}
+</style>
+</head>
+<body>
+
+<div id="login" class="card" style="display:none">
+  <h3 style="font-size:15px">ระบบใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล</h3>
+  <div class="mu" style="margin-bottom:10px">V-pack งานปั๊ม — เข้าสู่ระบบ</div>
+  <div class="f" style="margin-bottom:6px"><label>อีเมล</label><input id="lgEmail" type="email" autocomplete="username"></div>
+  <div class="f" style="margin-bottom:10px"><label>รหัสผ่าน</label><input id="lgPass" type="password" autocomplete="current-password"></div>
+  <button class="btn pri" id="lgBtn" style="width:100%">เข้าสู่ระบบ</button>
+  <div id="lgErr" style="color:var(--r);margin-top:6px"></div>
+</div>
+
+<div id="app" style="display:none">
+<header>
+  <div class="logo">฿</div>
+  <h1>ใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล <span class="mu" style="font-weight:normal">งานปั๊ม</span></h1>
+  <div class="sp"></div>
+  <span class="mu" id="who"></span>
+  <button class="btn sm" id="btnReload">⟳ โหลดข้อมูลใหม่</button>
+  <button class="btn sm" id="btnLogout">ออกจากระบบ</button>
+</header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+</div>
+
+<div id="pv">
+  <div class="pv-bar">
+    <b id="pvTitle"></b>
+    <span style="flex:1"></span>
+    <span id="pvOpts"></span>
+    <button class="btn ok" onclick="window.print()">🖨 พิมพ์</button>
+    <button class="btn" onclick="closePreview()">ปิด</button>
+  </div>
+  <div id="pages"></div>
+</div>
+
+<div id="busy"><span>กำลังบันทึก...</span></div>
+<div id="toast"></div>
+
+<script>
+/* ======================= ตั้งค่า ======================= */
+// ใส่ค่าจาก Supabase → Project Settings → API (โปรเจกต์ vpack-billing)
+const SUPABASE_URL = 'https://jwytxvkisqumqathugcw.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_36cMgP_7waca9bEeHw5zWg__deJcow7';
+
+const COMPANY = {
+  th: 'บริษัท วี แพค การพิมพ์และบรรจุภัณฑ์ จำกัด',
+  en: 'V-PACK PRINTING AND PACKAGING CO., LTD.',
+  addr: '38 ซอยขวัญพัฒนา 2 ถนนอโศก-ดินแดง แขวงดินแดง เขตดินแดง กรุงเทพมหานคร 10400',
+  tel: 'โทร 0-2641-6835-6  แฟกซ์ 0-2641-6837  อีเมล info@vpackaging.net',
+  tax: 'เลขประจำตัวผู้เสียภาษี 0105546027079  สาขาที่ 00001',
+  logo: 'logo.png'   // ถ้าวางไฟล์ logo.png ไว้ข้าง index.html จะใช้โลโก้จริง ถ้าไม่มีจะแสดงตัวอักษร V-pack แทน
+};
+const JOB_TYPES = ['ปั๊มไดคัท', 'ปั๊มปรุ', 'ปั๊มนูน', 'ปั๊มฟอยล์', 'ปั๊มเค', 'ค่าบล็อค', 'อื่น ๆ'];
+const UNITS = ['ใบ', 'แผ่น', 'ดวง', 'ชิ้น', 'เล่ม', 'ชุด', 'ครั้ง', 'บล็อค'];
+const ROWS_PER_PAGE = 15;
+const VAT_LABEL = { EX: 'แยก VAT 7%', IN: 'รวม VAT 7% แล้ว', NONE: 'ไม่มี VAT' };
+
+/* ======================= data layer ======================= */
+let sb = null;
+const DB = window.DB_OVERRIDE || {
+  init() { sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); },
+  async session() { const { data } = await sb.auth.getSession(); return data.session ? { email: data.session.user.email } : null; },
+  async login(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; return { email: data.user.email }; },
+  async logout() { await sb.auth.signOut(); },
+  async load() {
+    const tbl = async (t, order) => {
+      const all = []; let from = 0;
+      for (;;) {
+        const { data, error } = await sb.from(t).select('*').order(order).range(from, from + 999);
+        if (error) throw error;
+        all.push(...data); if (data.length < 1000) break; from += 1000;
+      }
+      return all;
+    };
+    const [customers, jobs, deliveries, invoices, billings] = await Promise.all([
+      tbl('customers', 'name'), tbl('jobs', 'created_at'), tbl('deliveries', 'dn_no'), tbl('invoices', 'inv_no'), tbl('billings', 'bl_no')]);
+    return { customers, jobs, deliveries, invoices, billings };
+  },
+  async save(table, row) {
+    const { id, ...rest } = row;
+    const q = id ? sb.from(table).update(rest).eq('id', id) : sb.from(table).insert(rest);
+    const { error } = await q; if (error) throw error;
+  },
+  async remove(table, id) { const { error } = await sb.from(table).delete().eq('id', id); if (error) throw error; },
+  async rpc(fn, args) { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; }
+};
+
+/* ======================= state ======================= */
+const S = { user: null, tab: 'overview', data: { customers: [], jobs: [], deliveries: [], invoices: [], billings: [] }, editJob: null, editCust: null,
+  f: { jobCust: '', jobStatus: 'open', jobMonth: '', jobQ: '', dnCust: '', dnMonth: '', invCust: '', invMonth: '', invStatus: '', blCust: '', blMonth: '' },
+  sel: { dnCust: '', dnJobs: new Set(), invCust: '', invDns: new Set(), blCust: '', blInvs: new Set() } };
+let CM = {};
+
+/* ======================= helpers ======================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isNaN(n) ? 0 : n; };
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const money = v => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const qtyFmt = v => { const n = num(v); return n ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : ''; };
+const pad = n => String(n).padStart(2, '0');
+const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const be = iso => { if (!iso) return ''; const [y, m, d] = String(iso).slice(0, 10).split('-'); return d + '/' + m + '/' + (+y + 543); };
+const monthKey = iso => String(iso || '').slice(0, 7);
+const monthBE = k => { if (!k) return ''; const [y, m] = k.split('-'); return m + '/' + (+y + 543); };
+function parseBE(s) {
+  s = String(s || '').trim(); if (!s) return '';
+  const m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/); if (!m) return null;
+  let d = +m[1], mo = +m[2], y = +m[3];
+  if (y < 100) y += 2500; if (y > 2400) y -= 543;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return y + '-' + pad(mo) + '-' + pad(d);
+}
+const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + (+n || 0))); return t.toISOString().slice(0, 10); };
+const lastDayOfMonth = iso => { const [y, m] = iso.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+const dateInput = (id, iso) => `<input id="${id}" class="dt" value="${be(iso)}" placeholder="วว/ดด/ปปปป" style="width:96px">`;
+function readDate(id, label, required = true) {
+  const v = parseBE($(id).value);
+  if (v === null || (required && !v)) { $(id).focus(); throw new Error('กรุณาใส่' + label + ' แบบ วว/ดด/ปปปป เช่น ' + be(todayISO())); }
+  return v;
+}
+const custName = id => CM[id]?.name || '(ไม่พบลูกค้า)';
+const jobTitle = j => { const t = j.job_type && j.job_type !== 'อื่น ๆ' ? j.job_type.trim() : '', d = (j.description || '').trim(); return !t || d.startsWith(t) ? d : (t + ' ' + d).trim(); };
+const ago = iso => Math.floor((Date.parse(todayISO()) - Date.parse(iso)) / 86400000);
+
+function toast(msg, err) { const d = document.createElement('div'); d.textContent = msg; if (err) d.className = 'err'; $('toast').appendChild(d); setTimeout(() => d.remove(), err ? 6000 : 3000); }
+function errMsg(e) { return e?.message || String(e); }
+async function run(fn, okMsg) {
+  $('busy').style.display = 'grid';
+  try { const r = await fn(); await reload(true); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg); return r; }
+  catch (e) { toast(errMsg(e), true); if (e && typeof e === 'object') e._shown = true; throw e; }
+  finally { $('busy').style.display = 'none'; }
+}
+
+/* ===== จำนวนเงินเป็นตัวอักษร ===== */
+function bahtText(amount) {
+  const n = r2(Math.abs(num(amount)));
+  const dg = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+  const pos = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+  const six = (x, after) => {
+    const s = String(x); let out = '';
+    for (let i = 0; i < s.length; i++) {
+      const d = +s[i], p = s.length - 1 - i; if (!d) continue;
+      if (p === 1 && d === 1) out += 'สิบ';
+      else if (p === 1 && d === 2) out += 'ยี่สิบ';
+      else if (p === 0 && d === 1 && (s.length > 1 || after)) out += 'เอ็ด';
+      else out += dg[d] + pos[p];
+    }
+    return out;
+  };
+  const read = x => {
+    if (x >= 1e6) { const hi = Math.floor(x / 1e6), lo = x % 1e6; return read(hi) + 'ล้าน' + (lo ? six(lo, true) : ''); }
+    return six(x, false);
+  };
+  const baht = Math.floor(n), st = Math.round((n - baht) * 100);
+  if (!baht && !st) return 'ศูนย์บาทถ้วน';
+  return (num(amount) < 0 ? 'ลบ' : '') + (baht ? read(baht) + 'บาท' : '') + (st ? six(st, false) + 'สตางค์' : 'ถ้วน');
+}
+
+/* ======================= auth / load ======================= */
+async function start() {
+  try { DB.init(); } catch (e) { $('login').style.display = 'block'; $('lgErr').textContent = 'เชื่อมต่อ Supabase ไม่ได้: ' + errMsg(e); return; }
+  if (SUPABASE_URL.includes('YOUR-PROJECT') && !window.DB_OVERRIDE) { $('login').style.display = 'block'; $('lgErr').textContent = 'ยังไม่ได้ใส่ SUPABASE_URL / SUPABASE_KEY ในไฟล์'; return; }
+  const s = await DB.session();
+  if (s) enter(s); else $('login').style.display = 'block';
+}
+async function doLogin() {
+  $('lgErr').textContent = '';
+  try { const u = await DB.login($('lgEmail').value.trim(), $('lgPass').value); enter(u); }
+  catch (e) { $('lgErr').textContent = /invalid/i.test(errMsg(e)) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : errMsg(e); }
+}
+async function enter(u) {
+  S.user = u; $('login').style.display = 'none'; $('app').style.display = 'block';
+  $('who').textContent = u.email;
+  await reload();
+}
+async function reload(quiet) {
+  try {
+    S.data = await DB.load();
+    CM = {}; S.data.customers.forEach(c => CM[c.id] = c);
+    render();
+  } catch (e) { if (!quiet) toast('โหลดข้อมูลไม่สำเร็จ: ' + errMsg(e), true); else throw e; }
+}
+$('lgBtn').onclick = doLogin;
+$('lgPass').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
+$('btnReload').onclick = () => reload().then(() => toast('โหลดข้อมูลแล้ว'));
+$('btnLogout').onclick = async () => { await DB.logout(); location.reload(); };
+
+/* ======================= render ======================= */
+const TABS = [['overview', 'ภาพรวม'], ['jobs', 'รับงาน'], ['dn', 'ใบส่งของ'], ['inv', 'ใบแจ้งหนี้'], ['bl', 'ใบวางบิล'], ['cust', 'ลูกค้า']];
+function render() {
+  const D = S.data;
+  const waitN = D.jobs.filter(j => j.status === 'รอส่ง').length;
+  const dnOpen = D.deliveries.filter(d => d.status !== 'ยกเลิก' && !d.inv_no).length;
+  const invOpen = D.invoices.filter(i => i.status !== 'ยกเลิก' && !i.bl_no).length;
+  const badge = { jobs: waitN, dn: waitN, inv: dnOpen, bl: invOpen };
+  $('tabs').innerHTML = TABS.map(([k, t]) => `<a class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${t}${badge[k] ? `<span class="bdg">${badge[k]}</span>` : ''}</a>`).join('');
+  ({ overview: vOverview, jobs: vJobs, dn: vDn, inv: vInv, bl: vBl, cust: vCust })[S.tab]();
+}
+function go(t) { S.tab = t; render(); window.scrollTo(0, 0); }
+const custOptions = (sel, extra = '', counter) => {
+  const list = S.data.customers.filter(c => c.active || c.id === sel).sort((a, b) => a.name.localeCompare(b.name, 'th'));
+  return extra + list.map(c => { const n = counter ? counter(c.id) : 0; return `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}${n ? ` (${n})` : ''}</option>`; }).join('');
+};
+const stBadge = s => `<span class="st ${({ 'รอส่ง': 'w', 'ส่งแล้ว': 'd', 'ออกใบแจ้งหนี้แล้ว': 'i', 'ยกเลิก': 'x', 'ค้างชำระ': 'u', 'ชำระแล้ว': 'i', 'วางบิลแล้ว': 'p' })[s] || ''}">${esc(s)}</span>`;
+const monthOptions = (dates, sel) => { const ks = [...new Set(dates.map(monthKey).filter(Boolean))].sort().reverse(); return `<option value="">ทุกเดือน</option>` + ks.map(k => `<option value="${k}" ${k === sel ? 'selected' : ''}>${monthBE(k)}</option>`).join(''); };
+const dnJobs = dn => S.data.jobs.filter(j => j.dn_no === dn.dn_no).length ? S.data.jobs.filter(j => j.dn_no === dn.dn_no) : S.data.jobs.filter(j => (dn.job_ids || []).includes(j.id));
+const dnAmount = dn => r2(dnJobs(dn).reduce((s, j) => s + num(j.amount), 0));
+
+/* ---------- ภาพรวม ---------- */
+function vOverview() {
+  const D = S.data, by = {};
+  const row = id => by[id] ||= { wait: 0, waitAmt: 0, dn: 0, dnAmt: 0, inv: 0, invAmt: 0, unpaid: 0, overdue: 0 };
+  D.jobs.filter(j => j.status === 'รอส่ง').forEach(j => { const r = row(j.customer_id); r.wait++; r.waitAmt += num(j.amount); });
+  D.deliveries.filter(d => d.status !== 'ยกเลิก' && !d.inv_no).forEach(d => { const r = row(d.customer_id); r.dn++; r.dnAmt += dnAmount(d); });
+  D.invoices.filter(i => i.status !== 'ยกเลิก').forEach(i => {
+    const r = row(i.customer_id);
+    if (!i.bl_no) { r.inv++; r.invAmt += num(i.total); }
+    if (i.status === 'ค้างชำระ') { r.unpaid += num(i.total); if (i.due_date && i.due_date < todayISO()) r.overdue += num(i.total); }
+  });
+  const ids = Object.keys(by).sort((a, b) => custName(a).localeCompare(custName(b), 'th'));
+  const T = ids.reduce((t, id) => { for (const k in by[id]) t[k] = (t[k] || 0) + by[id][k]; return t; }, {});
+  const oldJobs = D.jobs.filter(j => j.status === 'รอส่ง').sort((a, b) => a.recv_date.localeCompare(b.recv_date)).slice(0, 15);
+  const overdue = D.invoices.filter(i => i.status === 'ค้างชำระ' && i.due_date && i.due_date < todayISO()).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  $('view').innerHTML = `
+  <div class="card"><h3>สถานะงานแยกตามลูกค้า</h3>
+    <div class="sum">
+      <span>งานรอส่ง <b>${T.wait || 0}</b> รายการ</span>
+      <span>ส่งแล้ว รอออกใบแจ้งหนี้ <b>${T.dn || 0}</b> ใบ · <b>${money(T.dnAmt)}</b></span>
+      <span>ใบแจ้งหนี้รอวางบิล <b>${T.inv || 0}</b> ใบ · <b>${money(T.invAmt)}</b></span>
+      <span>ค้างชำระ <b>${money(T.unpaid)}</b></span>
+      <span style="color:var(--r)">เกินกำหนด <b>${money(T.overdue)}</b></span>
+    </div>
+    ${ids.length ? `<div class="tw" style="max-height:none"><table class="t"><thead><tr><th>ลูกค้า</th><th class="r">งานรอส่ง</th><th class="r">ยอดงานรอส่ง</th><th class="r">ใบส่งของรอออกใบแจ้งหนี้</th><th class="r">ยอด</th><th class="r">ใบแจ้งหนี้รอวางบิล</th><th class="r">ยอด</th><th class="r">ค้างชำระ</th><th class="r">เกินกำหนด</th></tr></thead><tbody>
+    ${ids.map(id => { const r = by[id]; return `<tr><td>${esc(custName(id))}</td>
+      <td class="r">${r.wait ? `<span class="lnk" onclick="S.f.jobCust='${id}';S.f.jobStatus='รอส่ง';go('jobs')">${r.wait}</span>` : '-'}</td><td class="r">${r.waitAmt ? money(r.waitAmt) : '-'}</td>
+      <td class="r">${r.dn ? `<span class="lnk" onclick="S.sel.invCust='${id}';S.sel.invDns=new Set();go('inv')">${r.dn}</span>` : '-'}</td><td class="r">${r.dnAmt ? money(r.dnAmt) : '-'}</td>
+      <td class="r">${r.inv ? `<span class="lnk" onclick="S.sel.blCust='${id}';S.sel.blInvs=new Set();go('bl')">${r.inv}</span>` : '-'}</td><td class="r">${r.invAmt ? money(r.invAmt) : '-'}</td>
+      <td class="r">${r.unpaid ? money(r.unpaid) : '-'}</td><td class="r" style="color:var(--r)">${r.overdue ? money(r.overdue) : '-'}</td></tr>`; }).join('')}
+    </tbody></table></div>` : '<div class="empty">ยังไม่มีงานค้าง</div>'}
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>งานรอส่งที่ค้างนานที่สุด</h3>
+      ${oldJobs.length ? `<table class="t"><thead><tr><th>รับงาน</th><th>ลูกค้า</th><th>รายการ</th><th class="r">ค้าง (วัน)</th></tr></thead><tbody>
+      ${oldJobs.map(j => `<tr><td class="nw">${be(j.recv_date)}</td><td>${esc(custName(j.customer_id))}</td><td>${esc(jobTitle(j))}${j.po_no ? ` <span class="mu">${esc(j.po_no)}</span>` : ''}</td><td class="r" style="${ago(j.recv_date) > 7 ? 'color:var(--r);font-weight:bold' : ''}">${ago(j.recv_date)}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="empty">ไม่มีงานรอส่ง</div>'}
+    </div>
+    <div class="card"><h3>ใบแจ้งหนี้เกินกำหนดชำระ</h3>
+      ${overdue.length ? `<table class="t"><thead><tr><th>เลขที่</th><th>ลูกค้า</th><th>ครบกำหนด</th><th class="r">ยอด</th><th class="r">เกิน (วัน)</th></tr></thead><tbody>
+      ${overdue.map(i => `<tr><td>${i.inv_no}</td><td>${esc(custName(i.customer_id))}</td><td>${be(i.due_date)}</td><td class="r">${money(i.total)}</td><td class="r" style="color:var(--r)">${ago(i.due_date)}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="empty">ไม่มีใบเกินกำหนด</div>'}
+    </div>
+  </div>`;
+}
+
+/* ---------- รับงาน ---------- */
+function vJobs() {
+  const D = S.data, e = S.editJob || { recv_date: todayISO(), customer_id: S.f.jobCust || '', unit: 'ใบ' }, f = S.f;
+  let list = D.jobs.slice();
+  if (f.jobCust) list = list.filter(j => j.customer_id === f.jobCust);
+  if (f.jobStatus === 'open') list = list.filter(j => j.status !== 'ออกใบแจ้งหนี้แล้ว');
+  else if (f.jobStatus) list = list.filter(j => j.status === f.jobStatus);
+  if (f.jobMonth) list = list.filter(j => monthKey(j.recv_date) === f.jobMonth);
+  if (f.jobQ) { const q = f.jobQ.toLowerCase(); list = list.filter(j => (jobTitle(j) + ' ' + (j.po_no || '') + ' ' + (j.note || '') + ' ' + (j.dn_no || '') + ' ' + (j.inv_no || '')).toLowerCase().includes(q)); }
+  list.sort((a, b) => b.recv_date.localeCompare(a.recv_date) || String(b.created_at).localeCompare(String(a.created_at)));
+  const tot = list.reduce((s, j) => s + num(j.amount), 0);
+  $('view').innerHTML = `
+  <div class="card"><h3>${e.id ? 'แก้ไขงาน' : 'บันทึกงานที่ลูกค้าส่งมา'}</h3>
+    <div class="row">
+      <div class="f"><label>วันที่รับงาน</label>${dateInput('jRecv', e.recv_date)}</div>
+      <div class="f"><label>ลูกค้า *</label><select id="jCust" style="width:250px">${custOptions(e.customer_id, '<option value="">-- เลือกลูกค้า --</option>')}</select></div>
+      <div class="f"><label>เลขที่ PO / อ้างอิง</label><input id="jPo" value="${esc(e.po_no)}" style="width:110px"></div>
+      <div class="f"><label>ประเภทงาน</label><input id="jType" list="dlTypes" value="${esc(e.job_type)}" style="width:105px"></div>
+      <div class="f"><label>รายการ *</label><input id="jDesc" value="${esc(e.description)}" style="width:300px" placeholder="เช่น Gift Voucher M Pass"></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div class="f"><label>จำนวน</label><input id="jQty" class="r" value="${e.qty ? qtyFmt(e.qty) : ''}" style="width:85px"></div>
+      <div class="f"><label>หน่วย</label><input id="jUnit" list="dlUnits" value="${esc(e.unit)}" style="width:65px"></div>
+      <div class="f"><label>ราคา/หน่วย</label><input id="jPrice" class="r" value="${e.unit_price ? e.unit_price : ''}" style="width:85px"></div>
+      <div class="f"><label>จำนวนเงิน</label><input id="jAmt" class="r" value="${num(e.amount) ? money(e.amount) : ''}" style="width:105px" placeholder="เหมาจ่าย/ใส่ทีหลังได้"></div>
+      <div class="f"><label>กำหนดส่ง</label>${dateInput('jDue', e.due_date)}</div>
+      <div class="f"><label>หมายเหตุ (พิมพ์ใต้รายการ)</label><input id="jNote" value="${esc(e.note)}" style="width:220px"></div>
+      <button class="btn pri" id="jSave">${e.id ? 'บันทึกการแก้ไข' : '+ บันทึกงาน'}</button>
+      <button class="btn" id="jClear">${e.id ? 'ยกเลิกแก้ไข' : 'ล้าง'}</button>
+    </div>
+    <datalist id="dlTypes">${JOB_TYPES.map(t => `<option value="${t}">`).join('')}</datalist>
+    <datalist id="dlUnits">${UNITS.map(t => `<option value="${t}">`).join('')}</datalist>
+    ${!D.customers.length ? '<div style="color:var(--r);margin-top:6px">ยังไม่มีลูกค้า — ไปเพิ่มที่แท็บ "ลูกค้า" ก่อนนะคะ</div>' : ''}
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:6px">
+      <div class="f"><label>ลูกค้า</label><select id="fjCust" style="width:230px">${custOptions(f.jobCust, '<option value="">ทุกลูกค้า</option>')}</select></div>
+      <div class="f"><label>สถานะ</label><select id="fjSt">
+        ${[['open', 'ยังไม่ออกใบแจ้งหนี้'], ['รอส่ง', 'รอส่ง'], ['ส่งแล้ว', 'ส่งแล้ว (รอออกใบแจ้งหนี้)'], ['ออกใบแจ้งหนี้แล้ว', 'ออกใบแจ้งหนี้แล้ว'], ['', 'ทั้งหมด']].map(([v, t]) => `<option value="${v}" ${f.jobStatus === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="f"><label>เดือนที่รับงาน</label><select id="fjMon">${monthOptions(D.jobs.map(j => j.recv_date), f.jobMonth)}</select></div>
+      <div class="f"><label>ค้นหา</label><input id="fjQ" value="${esc(f.jobQ)}" placeholder="รายการ / PO / เลขที่เอกสาร" style="width:200px"></div>
+      <span class="mu" style="margin-left:auto">${list.length} รายการ · ${money(tot)} บาท</span>
+    </div>
+    <div class="tw"><table class="t"><thead><tr><th>รับงาน</th><th>ลูกค้า</th><th>PO</th><th>รายการ</th><th class="r">จำนวน</th><th class="r">จำนวนเงิน</th><th>กำหนดส่ง</th><th>สถานะ</th><th>ใบส่งของ</th><th>ใบแจ้งหนี้</th><th></th></tr></thead><tbody>
+    ${list.map(j => `<tr>
+      <td class="nw">${be(j.recv_date)}</td><td>${esc(custName(j.customer_id))}</td><td class="nw">${esc(j.po_no)}</td>
+      <td>${esc(jobTitle(j))}${j.note ? `<div class="mu" style="font-size:11px">${esc(j.note)}</div>` : ''}</td>
+      <td class="r nw">${qtyFmt(j.qty)} ${esc(j.unit || '')}</td><td class="r">${num(j.amount) ? money(j.amount) : '<span style="color:var(--r)">ยังไม่ใส่ราคา</span>'}</td>
+      <td class="nw" style="${j.due_date && j.status === 'รอส่ง' && j.due_date < todayISO() ? 'color:var(--r);font-weight:bold' : ''}">${be(j.due_date)}</td>
+      <td>${stBadge(j.status)}</td><td class="nw">${j.dn_no ? `<span class="lnk" onclick="printDn('${j.dn_no}')">${j.dn_no}</span>` : ''}</td>
+      <td class="nw">${j.inv_no ? `<span class="lnk" onclick="printInv('${j.inv_no}')">${j.inv_no}</span>` : ''}</td>
+      <td class="nw">${!j.inv_no ? `<button class="btn sm" onclick="editJob('${j.id}')">แก้ไข</button>` : ''}
+        <button class="btn sm" onclick="copyJob('${j.id}')" title="คัดลอกเป็นงานใหม่">คัดลอก</button>
+        ${!j.dn_no ? `<button class="btn sm dg" onclick="delJob('${j.id}')">ลบ</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="11" class="empty">ไม่มีรายการ</td></tr>'}
+    </tbody></table></div>
+  </div>`;
+  const calc = () => { const q = num($('jQty').value), p = num($('jPrice').value); if (p && $('jPrice').value.trim()) $('jAmt').value = money(r2(q * p)); };
+  $('jQty').oninput = calc; $('jPrice').oninput = calc;
+  $('jSave').onclick = saveJob;
+  $('jClear').onclick = () => { S.editJob = null; vJobs(); };
+  $('fjCust').onchange = e => { f.jobCust = e.target.value; vJobs(); };
+  $('fjSt').onchange = e => { f.jobStatus = e.target.value; vJobs(); };
+  $('fjMon').onchange = e => { f.jobMonth = e.target.value; vJobs(); };
+  $('fjQ').oninput = e => { f.jobQ = e.target.value; clearTimeout(window._q); window._q = setTimeout(() => { vJobs(); const el = $('fjQ'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 300); };
+}
+async function saveJob() {
+  try {
+    const row = {
+      recv_date: readDate('jRecv', 'วันที่รับงาน'), customer_id: $('jCust').value, po_no: $('jPo').value.trim() || null,
+      job_type: $('jType').value.trim() || null, description: $('jDesc').value.trim(), qty: num($('jQty').value), unit: $('jUnit').value.trim() || null,
+      unit_price: $('jPrice').value.trim() ? num($('jPrice').value) : null, amount: r2(num($('jAmt').value)),
+      due_date: readDate('jDue', 'กำหนดส่ง', false) || null, note: $('jNote').value.trim() || null
+    };
+    if (!row.customer_id) throw new Error('กรุณาเลือกลูกค้า');
+    if (!row.description) throw new Error('กรุณาใส่รายการงาน');
+    if (S.editJob?.id) row.id = S.editJob.id;
+    const keepCust = row.customer_id;
+    await run(() => DB.save('jobs', row), row.id ? 'แก้ไขงานแล้ว' : 'บันทึกงานแล้ว');
+    S.editJob = row.id ? null : { recv_date: row.recv_date, customer_id: keepCust, unit: row.unit };
+    vJobs(); $('jDesc').focus();
+  } catch (e) { if (!e._shown) toast(errMsg(e), true); }
+}
+function editJob(id) { S.editJob = { ...S.data.jobs.find(j => j.id === id) }; vJobs(); window.scrollTo(0, 0); }
+function copyJob(id) { const j = S.data.jobs.find(x => x.id === id); S.editJob = { ...j, id: null, recv_date: todayISO(), status: null, dn_no: null, inv_no: null }; vJobs(); window.scrollTo(0, 0); toast('คัดลอกมาที่ฟอร์มแล้ว แก้ไขแล้วกดบันทึก'); }
+async function delJob(id) { const j = S.data.jobs.find(x => x.id === id); if (!confirm('ลบงาน "' + jobTitle(j) + '" ?')) return; await run(() => DB.remove('jobs', id), 'ลบแล้ว').catch(() => {}); }
+
+/* ---------- ใบส่งของ ---------- */
+function vDn() {
+  const D = S.data, sel = S.sel, f = S.f;
+  const waitBy = id => D.jobs.filter(j => j.customer_id === id && j.status === 'รอส่ง').length;
+  const jobs = sel.dnCust ? D.jobs.filter(j => j.customer_id === sel.dnCust && j.status === 'รอส่ง').sort((a, b) => a.recv_date.localeCompare(b.recv_date)) : [];
+  [...sel.dnJobs].forEach(id => { if (!jobs.find(j => j.id === id)) sel.dnJobs.delete(id); });
+  let list = D.deliveries.slice();
+  if (f.dnCust) list = list.filter(d => d.customer_id === f.dnCust);
+  if (f.dnMonth) list = list.filter(d => monthKey(d.doc_date) === f.dnMonth);
+  list.sort((a, b) => b.dn_no.localeCompare(a.dn_no));
+  $('view').innerHTML = `<div class="grid2">
+  <div class="card"><h3>ออกใบส่งของ</h3>
+    <div class="row" style="margin-bottom:6px">
+      <div class="f"><label>ลูกค้า (ตัวเลข = งานรอส่ง)</label><select id="dnCust" style="width:260px">${custOptions(sel.dnCust, '<option value="">-- เลือกลูกค้า --</option>', waitBy)}</select></div>
+      <div class="f"><label>วันที่ส่ง</label>${dateInput('dnDate', todayISO())}</div>
+    </div>
+    ${sel.dnCust ? (jobs.length ? `<table class="t"><thead><tr><th><input type="checkbox" id="dnAll" ${sel.dnJobs.size === jobs.length ? 'checked' : ''}></th><th>รับงาน</th><th>PO</th><th>รายการ</th><th class="r">จำนวน</th><th class="r">จำนวนเงิน</th></tr></thead><tbody>
+      ${jobs.map(j => `<tr><td><input type="checkbox" class="dnChk" value="${j.id}" ${sel.dnJobs.has(j.id) ? 'checked' : ''}></td><td class="nw">${be(j.recv_date)}</td><td class="nw">${esc(j.po_no)}</td><td>${esc(jobTitle(j))}</td><td class="r nw">${qtyFmt(j.qty)} ${esc(j.unit || '')}</td><td class="r">${num(j.amount) ? money(j.amount) : '-'}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="row" style="margin-top:8px">
+        <div class="f" style="flex:1"><label>หมายเหตุในใบส่งของ</label><input id="dnNote" style="width:100%"></div>
+        <button class="btn pri" id="dnCreate" ${sel.dnJobs.size ? '' : 'disabled'}>สร้างใบส่งของ (${sel.dnJobs.size} รายการ)</button>
+      </div>` : '<div class="empty">ลูกค้ารายนี้ไม่มีงานรอส่ง</div>') : '<div class="empty">เลือกลูกค้าเพื่อดูงานที่รอส่ง</div>'}
+  </div>
+  <div class="card"><h3>ใบส่งของทั้งหมด</h3>
+    <div class="row" style="margin-bottom:6px">
+      <div class="f"><label>ลูกค้า</label><select id="fdCust" style="width:220px">${custOptions(f.dnCust, '<option value="">ทุกลูกค้า</option>')}</select></div>
+      <div class="f"><label>เดือน</label><select id="fdMon">${monthOptions(D.deliveries.map(d => d.doc_date), f.dnMonth)}</select></div>
+    </div>
+    <div class="tw"><table class="t"><thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th class="r">รายการ</th><th class="r">ยอด</th><th>สถานะ</th><th>ใบแจ้งหนี้</th><th></th></tr></thead><tbody>
+    ${list.map(d => `<tr><td class="nw"><b>${d.dn_no}</b></td><td class="nw">${be(d.doc_date)}</td><td>${esc(custName(d.customer_id))}</td><td class="r">${dnJobs(d).length}</td><td class="r">${money(dnAmount(d))}</td>
+      <td>${d.status === 'ยกเลิก' ? stBadge('ยกเลิก') : d.inv_no ? stBadge('ออกใบแจ้งหนี้แล้ว') : stBadge('ส่งแล้ว')}</td><td class="nw">${d.inv_no || ''}</td>
+      <td class="nw"><button class="btn sm" onclick="printDn('${d.dn_no}')">พิมพ์</button>
+      ${d.status !== 'ยกเลิก' && !d.inv_no ? `<button class="btn sm dg" onclick="cancelDoc('cancel_delivery','p_dn','${d.dn_no}','ใบส่งของ')">ยกเลิก</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">ยังไม่มีใบส่งของ</td></tr>'}
+    </tbody></table></div>
+  </div></div>`;
+  $('dnCust').onchange = e => { sel.dnCust = e.target.value; sel.dnJobs = new Set(); vDn(); };
+  document.querySelectorAll('.dnChk').forEach(c => c.onchange = () => { c.checked ? sel.dnJobs.add(c.value) : sel.dnJobs.delete(c.value); keepDate('dnDate', vDn); });
+  if ($('dnAll')) $('dnAll').onchange = e => { sel.dnJobs = e.target.checked ? new Set(jobs.map(j => j.id)) : new Set(); keepDate('dnDate', vDn); };
+  if ($('dnCreate')) $('dnCreate').onclick = async () => {
+    try {
+      const date = readDate('dnDate', 'วันที่ส่ง');
+      const no = await run(() => DB.rpc('create_delivery', { p_customer: sel.dnCust, p_date: date, p_job_ids: [...sel.dnJobs], p_note: $('dnNote').value.trim() }), r => 'สร้างใบส่งของ ' + r + ' แล้ว');
+      sel.dnJobs = new Set(); vDn(); printDn(no);
+    } catch (e) { if (!e._shown) toast(errMsg(e), true); }
+  };
+  $('fdCust').onchange = e => { f.dnCust = e.target.value; vDn(); };
+  $('fdMon').onchange = e => { f.dnMonth = e.target.value; vDn(); };
+}
+function keepDate(id, fn) { const v = $(id) ? $(id).value : null; fn(); if (v !== null && $(id)) $(id).value = v; }
+async function cancelDoc(fn, arg, no, label) {
+  if (!confirm('ยกเลิก' + label + ' ' + no + ' ?\nรายการในใบนี้จะกลับไปอยู่สถานะก่อนหน้า (เลขที่นี้จะไม่ถูกใช้ซ้ำ)')) return;
+  await run(() => DB.rpc(fn, { [arg]: no }), 'ยกเลิก ' + no + ' แล้ว').catch(() => {});
+}
+
+/* ---------- ใบแจ้งหนี้ ---------- */
+function vInv() {
+  const D = S.data, sel = S.sel, f = S.f;
+  const openDn = D.deliveries.filter(d => d.status !== 'ยกเลิก' && !d.inv_no);
+  const cnt = id => openDn.filter(d => d.customer_id === id).length;
+  const cust = CM[sel.invCust];
+  const dns = sel.invCust ? openDn.filter(d => d.customer_id === sel.invCust).sort((a, b) => a.dn_no.localeCompare(b.dn_no)) : [];
+  [...sel.invDns].forEach(n => { if (!dns.find(d => d.dn_no === n)) sel.invDns.delete(n); });
+  const mode = sel.invMode || cust?.vat_mode || 'EX';
+  const picked = dns.filter(d => sel.invDns.has(d.dn_no));
+  const sum = r2(picked.reduce((s, d) => s + dnAmount(d), 0));
+  const noPrice = picked.flatMap(d => dnJobs(d)).filter(j => !(num(j.amount) > 0));
+  const calc = calcVat(sum, mode);
+  const dnMonths = [...new Set(dns.map(d => monthKey(d.doc_date)))].sort();
+  let list = D.invoices.slice();
+  if (f.invCust) list = list.filter(i => i.customer_id === f.invCust);
+  if (f.invMonth) list = list.filter(i => monthKey(i.doc_date) === f.invMonth);
+  if (f.invStatus) list = list.filter(i => f.invStatus === 'nobl' ? i.status !== 'ยกเลิก' && !i.bl_no : i.status === f.invStatus);
+  list.sort((a, b) => b.doc_date.localeCompare(a.doc_date) || b.inv_no.localeCompare(a.inv_no));
+  const defDate = sel.invDate || (picked.length ? lastDayOfMonth(picked.map(d => d.doc_date).sort().pop()) : todayISO());
+  $('view').innerHTML = `<div class="grid2">
+  <div class="card"><h3>รวมใบส่งของ → ออกใบแจ้งหนี้</h3>
+    <div class="row" style="margin-bottom:6px">
+      <div class="f"><label>ลูกค้า (ตัวเลข = ใบส่งของรอออกใบแจ้งหนี้)</label><select id="ivCust" style="width:270px">${custOptions(sel.invCust, '<option value="">-- เลือกลูกค้า --</option>', cnt)}</select></div>
+      ${dnMonths.length > 1 ? `<div class="f"><label>เลือกทั้งเดือน</label><div>${dnMonths.map(k => `<button class="btn sm" onclick="pickInvMonth('${k}')">${monthBE(k)}</button>`).join(' ')}</div></div>` : ''}
+    </div>
+    ${sel.invCust ? (dns.length ? `<table class="t"><thead><tr><th><input type="checkbox" id="ivAll" ${sel.invDns.size === dns.length ? 'checked' : ''}></th><th>ใบส่งของ</th><th>วันที่</th><th>รายการ</th><th class="r">ยอด</th></tr></thead><tbody>
+      ${dns.map(d => `<tr><td><input type="checkbox" class="ivChk" value="${d.dn_no}" ${sel.invDns.has(d.dn_no) ? 'checked' : ''}></td><td class="nw"><span class="lnk" onclick="printDn('${d.dn_no}')">${d.dn_no}</span></td><td class="nw">${be(d.doc_date)}</td>
+        <td style="font-size:12px">${dnJobs(d).map(j => esc(jobTitle(j)) + (num(j.amount) ? '' : ' <b style="color:var(--r)">(ยังไม่มีราคา)</b>')).join('<br>')}</td><td class="r">${money(dnAmount(d))}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="row" style="margin-top:8px">
+        <div class="f"><label>วันที่ใบแจ้งหนี้</label>${dateInput('ivDate', defDate)}</div>
+        <div class="f"><label>VAT</label><select id="ivMode">${Object.entries(VAT_LABEL).map(([k, t]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <div class="f"><label>เครดิต (วัน)</label><input id="ivCredit" class="r" value="${cust?.credit_days ?? 30}" style="width:60px"></div>
+        <div class="f" style="flex:1;min-width:160px"><label>หมายเหตุ</label><input id="ivNote" style="width:100%"></div>
+      </div>
+      <div class="sum" style="justify-content:flex-end">
+        <span>ยอดสินค้า/บริการ <b>${money(calc.sub)}</b></span><span>VAT <b>${money(calc.vat)}</b></span><span>รวมทั้งสิ้น <b style="color:var(--p)">${money(calc.total)}</b></span>
+        <button class="btn pri" id="ivCreate" ${picked.length && !noPrice.length ? '' : 'disabled'}>สร้างใบแจ้งหนี้ (${picked.length} ใบส่งของ)</button>
+      </div>
+      ${noPrice.length ? `<div style="color:var(--r)">มีงานที่ยังไม่ใส่ราคา ${noPrice.length} รายการ — แก้ราคาที่แท็บ "รับงาน" ก่อน</div>` : ''}` : '<div class="empty">ลูกค้ารายนี้ไม่มีใบส่งของรอออกใบแจ้งหนี้</div>') : '<div class="empty">เลือกลูกค้า</div>'}
+  </div>
+  <div class="card"><h3>ใบแจ้งหนี้ทั้งหมด</h3>
+    <div class="row" style="margin-bottom:6px">
+      <div class="f"><label>ลูกค้า</label><select id="fiCust" style="width:200px">${custOptions(f.invCust, '<option value="">ทุกลูกค้า</option>')}</select></div>
+      <div class="f"><label>เดือน</label><select id="fiMon">${monthOptions(D.invoices.map(i => i.doc_date), f.invMonth)}</select></div>
+      <div class="f"><label>สถานะ</label><select id="fiSt">${[['', 'ทั้งหมด'], ['nobl', 'ยังไม่วางบิล'], ['ค้างชำระ', 'ค้างชำระ'], ['ชำระแล้ว', 'ชำระแล้ว'], ['ยกเลิก', 'ยกเลิก']].map(([v, t]) => `<option value="${v}" ${f.invStatus === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    </div>
+    <div class="tw"><table class="t"><thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th class="r">ยอดรวม</th><th>ครบกำหนด</th><th>สถานะ</th><th>ใบวางบิล</th><th></th></tr></thead><tbody>
+    ${list.map(i => `<tr><td class="nw"><b>${i.inv_no}</b></td><td class="nw">${be(i.doc_date)}</td><td>${esc(custName(i.customer_id))}</td><td class="r">${money(i.total)}</td>
+      <td class="nw" style="${i.status === 'ค้างชำระ' && i.due_date < todayISO() ? 'color:var(--r);font-weight:bold' : ''}">${be(i.due_date)}</td>
+      <td>${stBadge(i.status)}${i.paid_date ? `<div class="mu" style="font-size:11px">${be(i.paid_date)} ${esc(i.paid_note || '')}</div>` : ''}</td><td class="nw">${i.bl_no || ''}</td>
+      <td class="nw"><button class="btn sm" onclick="printInv('${i.inv_no}')">พิมพ์</button>
+      ${i.status === 'ค้างชำระ' ? `<button class="btn sm ok" onclick="markPaid('${i.inv_no}')">รับชำระ</button>` : ''}
+      ${i.status === 'ชำระแล้ว' ? `<button class="btn sm" onclick="unPaid('${i.inv_no}')">ยกเลิกรับชำระ</button>` : ''}
+      ${i.status === 'ค้างชำระ' && !i.bl_no ? `<button class="btn sm dg" onclick="cancelDoc('cancel_invoice','p_inv','${i.inv_no}','ใบแจ้งหนี้')">ยกเลิก</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">ยังไม่มีใบแจ้งหนี้</td></tr>'}
+    </tbody></table></div>
+  </div></div>`;
+  $('ivCust').onchange = e => { sel.invCust = e.target.value; sel.invDns = new Set(); sel.invMode = null; sel.invDate = null; vInv(); };
+  const keep = () => { const v = { c: $('ivCredit')?.value, n: $('ivNote')?.value }; vInv(); if ($('ivCredit') && v.c !== undefined) { $('ivCredit').value = v.c; $('ivNote').value = v.n; } };
+  if ($('ivDate')) $('ivDate').oninput = e => { sel.invDate = e.target.value.trim() ? parseBE(e.target.value) || sel.invDate : null; };
+  window._keepInv = keep;
+  document.querySelectorAll('.ivChk').forEach(c => c.onchange = () => { c.checked ? sel.invDns.add(c.value) : sel.invDns.delete(c.value); keep(); });
+  if ($('ivAll')) $('ivAll').onchange = e => { sel.invDns = e.target.checked ? new Set(dns.map(d => d.dn_no)) : new Set(); keep(); };
+  if ($('ivMode')) $('ivMode').onchange = e => { sel.invMode = e.target.value; keep(); };
+  if ($('ivCreate')) $('ivCreate').onclick = async () => {
+    try {
+      const date = readDate('ivDate', 'วันที่ใบแจ้งหนี้');
+      const no = await run(() => DB.rpc('create_invoice', { p_customer: sel.invCust, p_date: date, p_dn_nos: [...sel.invDns], p_vat_mode: $('ivMode').value, p_credit_days: parseInt($('ivCredit').value, 10) || 0, p_note: $('ivNote').value.trim() }), r => 'สร้างใบแจ้งหนี้ ' + r + ' แล้ว');
+      sel.invDns = new Set(); sel.invMode = null; sel.invDate = null; vInv(); printInv(no);
+    } catch (e) { if (!e._shown) toast(errMsg(e), true); }
+  };
+  $('fiCust').onchange = e => { f.invCust = e.target.value; vInv(); };
+  $('fiMon').onchange = e => { f.invMonth = e.target.value; vInv(); };
+  $('fiSt').onchange = e => { f.invStatus = e.target.value; vInv(); };
+}
+function pickInvMonth(k) { S.sel.invDns = new Set(S.data.deliveries.filter(d => d.customer_id === S.sel.invCust && d.status !== 'ยกเลิก' && !d.inv_no && monthKey(d.doc_date) === k).map(d => d.dn_no)); window._keepInv(); }
+function calcVat(sum, mode) {
+  if (mode === 'EX') { const vat = r2(sum * 0.07); return { sub: sum, vat, total: r2(sum + vat) }; }
+  if (mode === 'IN') { const vat = r2(sum * 7 / 107); return { sub: r2(sum - vat), vat, total: sum }; }
+  return { sub: sum, vat: 0, total: sum };
+}
+function modal(title, body, okText = 'บันทึก') {
+  return new Promise(res => {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="box"><h3>${title}</h3>${body}<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-x>ยกเลิก</button><button class="btn pri" data-ok>${okText}</button></div></div>`;
+    document.body.appendChild(m);
+    m.querySelector('[data-x]').onclick = () => { m.remove(); res(null); };
+    m.querySelector('[data-ok]').onclick = () => res(m);
+    const first = m.querySelector('input'); if (first) first.focus();
+  });
+}
+async function markPaid(no) {
+  const inv = S.data.invoices.find(i => i.inv_no === no);
+  for (;;) {
+    const m = await modal('บันทึกรับชำระ ' + no, `<div class="mu" style="margin-bottom:6px">${esc(custName(inv.customer_id))} · ${money(inv.total)} บาท</div>
+      <div class="row"><div class="f"><label>วันที่รับชำระ</label>${dateInput('pdDate', todayISO())}</div><div class="f"><label>หมายเหตุ (เช็คเลขที่/โอน)</label><input id="pdNote" style="width:200px"></div></div>`);
+    if (!m) return;
+    try { const d = readDate('pdDate', 'วันที่รับชำระ'); const note = $('pdNote').value.trim(); m.remove(); await run(() => DB.rpc('set_invoice_paid', { p_inv: no, p_paid: true, p_date: d, p_note: note }), 'บันทึกรับชำระแล้ว'); return; }
+    catch (e) { m.remove(); if (!e._shown) toast(errMsg(e), true); }
+  }
+}
+async function unPaid(no) { if (!confirm('ยกเลิกการรับชำระของ ' + no + ' ?')) return; await run(() => DB.rpc('set_invoice_paid', { p_inv: no, p_paid: false, p_date: null, p_note: null }), 'ยกเลิกรับชำระแล้ว').catch(() => {}); }
+
+/* ---------- ใบวางบิล ---------- */
+function vBl() {
+  const D = S.data, sel = S.sel, f = S.f;
+  const openInv = D.invoices.filter(i => i.status !== 'ยกเลิก' && !i.bl_no);
+  const cnt = id => openInv.filter(i => i.customer_id === id).length;
+  const invs = sel.blCust ? openInv.filter(i => i.customer_id === sel.blCust).sort((a, b) => a.inv_no.localeCompare(b.inv_no)) : [];
+  [...sel.blInvs].forEach(n => { if (!invs.find(i => i.inv_no === n)) sel.blInvs.delete(n); });
+  const sum = r2(invs.filter(i => sel.blInvs.has(i.inv_no)).reduce((s, i) => s + num(i.total), 0));
+  let list = D.billings.slice();
+  if (f.blCust) list = list.filter(b => b.customer_id === f.blCust);
+  if (f.blMonth) list = list.filter(b => monthKey(b.doc_date) === f.blMonth);
+  list.sort((a, b) => b.bl_no.localeCompare(a.bl_no));
+  $('view').innerHTML = `<div class="grid2">
+  <div class="card"><h3>ออกใบวางบิล</h3>
+    <div class="row" style="margin-bottom:6px">
+      <div class="f"><label>ลูกค้า (ตัวเลข = ใบแจ้งหนี้รอวางบิล)</label><select id="blCust" style="width:270px">${custOptions(sel.blCust, '<option value="">-- เลือกลูกค้า --</option>', cnt)}</select></div>
+    </div>
+    ${sel.blCust ? (invs.length ? `<table class="t"><thead><tr><th><input type="checkbox" id="blAll" ${sel.blInvs.size === invs.length ? 'checked' : ''}></th><th>ใบแจ้งหนี้</th><th>วันที่</th><th>ครบกำหนด</th><th class="r">ยอดรวม</th><th>สถานะ</th></tr></thead><tbody>
+      ${invs.map(i => `<tr><td><input type="checkbox" class="blChk" value="${i.inv_no}" ${sel.blInvs.has(i.inv_no) ? 'checked' : ''}></td><td><span class="lnk" onclick="printInv('${i.inv_no}')">${i.inv_no}</span></td><td>${be(i.doc_date)}</td><td>${be(i.due_date)}</td><td class="r">${money(i.total)}</td><td>${stBadge(i.status)}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="row" style="margin-top:8px">
+        <div class="f"><label>วันที่ใบวางบิล</label>${dateInput('blDate', todayISO())}</div>
+        <div class="f"><label>วันนัดรับเช็ค/ชำระ</label>${dateInput('blAppt', '')}</div>
+        <div class="f" style="flex:1;min-width:150px"><label>หมายเหตุ</label><input id="blNote" style="width:100%"></div>
+      </div>
+      <div class="sum" style="justify-content:flex-end"><span>รวม <b style="color:var(--p)">${money(sum)}</b> บาท</span>
+        <button class="btn pri" id="blCreate" ${sel.blInvs.size ? '' : 'disabled'}>สร้างใบวางบิล (${sel.blInvs.size} ใบ)</button></div>` : '<div class="empty">ลูกค้ารายนี้ไม่มีใบแจ้งหนี้รอวางบิล</div>') : '<div class="empty">เลือกลูกค้า</div>'}
+  </div>
+  <div class="card"><h3>ใบวางบิลทั้งหมด</h3>
+    <div class="row" style="margin-bottom:6px">
+      <div class="f"><label>ลูกค้า</label><select id="fbCust" style="width:220px">${custOptions(f.blCust, '<option value="">ทุกลูกค้า</option>')}</select></div>
+      <div class="f"><label>เดือน</label><select id="fbMon">${monthOptions(D.billings.map(b => b.doc_date), f.blMonth)}</select></div>
+    </div>
+    <div class="tw"><table class="t"><thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th>ใบแจ้งหนี้</th><th class="r">ยอดรวม</th><th>นัดชำระ</th><th>สถานะ</th><th></th></tr></thead><tbody>
+    ${list.map(b => `<tr><td class="nw"><b>${b.bl_no}</b></td><td class="nw">${be(b.doc_date)}</td><td>${esc(custName(b.customer_id))}</td><td style="font-size:11.5px">${(b.inv_nos || []).join(', ')}</td><td class="r">${money(b.total)}</td><td class="nw">${be(b.appoint_date)}</td><td>${stBadge(b.status)}</td>
+      <td class="nw"><button class="btn sm" onclick="printBl('${b.bl_no}')">พิมพ์</button>
+      ${b.status !== 'ยกเลิก' ? `<button class="btn sm dg" onclick="cancelDoc('cancel_billing','p_bl','${b.bl_no}','ใบวางบิล')">ยกเลิก</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">ยังไม่มีใบวางบิล</td></tr>'}
+    </tbody></table></div>
+  </div></div>`;
+  const keep = () => { const v = { d: $('blDate')?.value, a: $('blAppt')?.value, n: $('blNote')?.value }; vBl(); if ($('blDate')) { $('blDate').value = v.d; $('blAppt').value = v.a; $('blNote').value = v.n; } };
+  $('blCust').onchange = e => { sel.blCust = e.target.value; sel.blInvs = new Set(); vBl(); };
+  document.querySelectorAll('.blChk').forEach(c => c.onchange = () => { c.checked ? sel.blInvs.add(c.value) : sel.blInvs.delete(c.value); keep(); });
+  if ($('blAll')) $('blAll').onchange = e => { sel.blInvs = e.target.checked ? new Set(invs.map(i => i.inv_no)) : new Set(); keep(); };
+  if ($('blCreate')) $('blCreate').onclick = async () => {
+    try {
+      const date = readDate('blDate', 'วันที่ใบวางบิล'), appt = readDate('blAppt', 'วันนัดชำระ', false) || null;
+      const no = await run(() => DB.rpc('create_billing', { p_customer: sel.blCust, p_date: date, p_inv_nos: [...sel.blInvs], p_appoint: appt, p_note: $('blNote').value.trim() }), r => 'สร้างใบวางบิล ' + r + ' แล้ว');
+      sel.blInvs = new Set(); vBl(); printBl(no);
+    } catch (e) { if (!e._shown) toast(errMsg(e), true); }
+  };
+  $('fbCust').onchange = e => { f.blCust = e.target.value; vBl(); };
+  $('fbMon').onchange = e => { f.blMonth = e.target.value; vBl(); };
+}
+
+/* ---------- ลูกค้า ---------- */
+function vCust() {
+  const e = S.editCust || { credit_days: 30, vat_mode: 'EX', active: true };
+  const list = S.data.customers.slice().sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name, 'th'));
+  $('view').innerHTML = `
+  <div class="card"><h3>${e.id ? 'แก้ไขลูกค้า' : 'เพิ่มลูกค้า'}</h3>
+    <div class="row">
+      <div class="f"><label>รหัส</label><input id="cCode" value="${esc(e.code)}" style="width:80px"></div>
+      <div class="f"><label>ชื่อลูกค้า (ตามที่พิมพ์ในเอกสาร) *</label><input id="cName" value="${esc(e.name)}" style="width:320px"></div>
+      <div class="f"><label>เลขประจำตัวผู้เสียภาษี</label><input id="cTax" value="${esc(e.tax_id)}" style="width:140px"></div>
+      <div class="f"><label>สาขา</label><input id="cBranch" value="${esc(e.branch)}" style="width:110px" placeholder="สำนักงานใหญ่"></div>
+      <div class="f"><label>เครดิต (วัน)</label><input id="cCredit" class="r" value="${e.credit_days ?? 30}" style="width:60px"></div>
+      <div class="f"><label>VAT ตั้งต้น</label><select id="cVat">${Object.entries(VAT_LABEL).map(([k, t]) => `<option value="${k}" ${e.vat_mode === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div class="f"><label>ที่อยู่</label><textarea id="cAddr" rows="2" style="width:420px">${esc(e.address)}</textarea></div>
+      <div class="f"><label>โทร</label><input id="cPhone" value="${esc(e.phone)}" style="width:130px"></div>
+      <div class="f"><label>ผู้ติดต่อ</label><input id="cContact" value="${esc(e.contact)}" style="width:130px"></div>
+      <div class="f"><label>หมายเหตุ</label><input id="cNote" value="${esc(e.note)}" style="width:160px"></div>
+      <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="cActive" style="height:auto" ${e.active ? 'checked' : ''}> ใช้งานอยู่</label>
+      <button class="btn pri" id="cSave">${e.id ? 'บันทึกการแก้ไข' : '+ เพิ่มลูกค้า'}</button>
+      ${e.id ? '<button class="btn" id="cCancel">ยกเลิกแก้ไข</button>' : ''}
+    </div>
+  </div>
+  <div class="card"><div class="tw"><table class="t"><thead><tr><th>รหัส</th><th>ชื่อลูกค้า</th><th>ที่อยู่</th><th>เลขผู้เสียภาษี</th><th>สาขา</th><th class="r">เครดิต</th><th>VAT</th><th>สถานะ</th><th></th></tr></thead><tbody>
+  ${list.map(c => `<tr style="${c.active ? '' : 'color:#aaa'}"><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td style="font-size:12px">${esc(c.address)}</td><td>${esc(c.tax_id)}</td><td>${esc(c.branch)}</td><td class="r">${c.credit_days}</td><td>${VAT_LABEL[c.vat_mode]}</td><td>${c.active ? 'ใช้งาน' : 'ปิด'}</td>
+    <td><button class="btn sm" onclick="S.editCust={...CM['${c.id}']};vCust();scrollTo(0,0)">แก้ไข</button></td></tr>`).join('') || '<tr><td colspan="9" class="empty">ยังไม่มีลูกค้า</td></tr>'}
+  </tbody></table></div></div>`;
+  $('cSave').onclick = async () => {
+    const row = { code: $('cCode').value.trim() || null, name: $('cName').value.trim(), tax_id: $('cTax').value.trim() || null, branch: $('cBranch').value.trim() || null,
+      credit_days: parseInt($('cCredit').value, 10) || 0, vat_mode: $('cVat').value, address: $('cAddr').value.trim() || null, phone: $('cPhone').value.trim() || null,
+      contact: $('cContact').value.trim() || null, note: $('cNote').value.trim() || null, active: $('cActive').checked, updated_at: new Date().toISOString() };
+    if (!row.name) return toast('กรุณาใส่ชื่อลูกค้า', true);
+    if (S.editCust?.id) row.id = S.editCust.id;
+    try { await run(() => DB.save('customers', row), 'บันทึกลูกค้าแล้ว'); S.editCust = null; vCust(); } catch (e) {}
+  };
+  if ($('cCancel')) $('cCancel').onclick = () => { S.editCust = null; vCust(); };
+}
+
+/* ======================= เอกสาร (พิมพ์) ======================= */
+let PV = null;
+function closePreview() { $('pv').style.display = 'none'; PV = null; }
+function openPreview(title, builder, opts) {
+  PV = { title, builder, opts };
+  $('pvTitle').textContent = title;
+  $('pvOpts').innerHTML = Object.entries(opts).map(([k, o]) => `<label><input type="checkbox" data-k="${k}" ${o.v ? 'checked' : ''}> ${o.label}</label>`).join(' ');
+  $('pvOpts').querySelectorAll('input').forEach(i => i.onchange = () => { PV.opts[i.dataset.k].v = i.checked; drawPreview(); });
+  $('pv').style.display = 'block'; $('pv').scrollTop = 0;
+  drawPreview();
+}
+function drawPreview() {
+  const o = Object.fromEntries(Object.entries(PV.opts).map(([k, v]) => [k, v.v]));
+  const copies = o.copy ? ['ต้นฉบับ', 'สำเนา'] : [''];
+  $('pages').innerHTML = copies.map(c => PV.builder(o, c)).join('');
+  $('pages').querySelectorAll('img.lg').forEach(img => img.onerror = () => { img.outerHTML = '<div class="d-word"><span class="v">V</span>-pa<span class="k">ck</span></div>'; });
+}
+function chunk(arr, n) { const out = []; for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n)); return out.length ? out : [[]]; }
+
+function docPage({ title, eng, copy, showTax, cust, info, cols, rows, startNo, last, totals, baht, note, signs, page, pages }) {
+  const c = cust || {};
+  return `<div class="page">
+    <div class="d-top">
+      <div class="d-co"><img class="lg" src="${COMPANY.logo}" alt="">
+        <div><div class="nm">${COMPANY.th}</div><div class="en">${COMPANY.en}</div>
+        <div class="ad">${COMPANY.addr}<br>${COMPANY.tel}${showTax ? '<br>' + COMPANY.tax : ''}</div></div></div>
+      <div class="d-title"><div class="th">${title}</div><div class="eng">${eng}</div>${copy ? `<div class="cp">${copy}</div>` : ''}</div>
+    </div>
+    <div class="d-rule"></div>
+    <div class="d-head">
+      <div class="d-box"><div class="lb">ลูกค้า / Customer</div><div class="cn">${esc(c.name)}</div>
+        <div>${esc(c.address || '').replace(/\n/g, '<br>')}</div>
+        ${c.tax_id ? `<div>เลขประจำตัวผู้เสียภาษี ${esc(c.tax_id)}${c.branch ? ' &nbsp;สาขา ' + esc(c.branch) : ''}</div>` : ''}
+        ${c.phone || c.contact ? `<div>${c.phone ? 'โทร ' + esc(c.phone) : ''}${c.contact ? ' &nbsp;ติดต่อ ' + esc(c.contact) : ''}</div>` : ''}</div>
+      <div class="d-box d-kv">${info.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>
+    </div>
+    <div class="d-items"><table>
+      <thead><tr>${cols.map(x => `<th style="width:${x.w || 'auto'};text-align:${x.a || 'left'}">${x.t}<small>${x.e || ''}</small></th>`).join('')}</tr></thead>
+      <tbody>${rows.map((r, i) => `<tr class="it">${cols.map((x, k) => `<td style="text-align:${x.a || 'left'}">${k === 0 ? startNo + i : r[k - 1]}</td>`).join('')}</tr>`).join('')}
+      <tr class="fill">${cols.map(() => '<td></td>').join('')}</tr></tbody>
+    </table></div>
+    ${last ? `<div class="d-foot"><div><div class="d-baht"><span class="lb">จำนวนเงินตัวอักษร</span>${baht}</div>${note ? `<div class="d-note"><b>หมายเหตุ:</b> ${note}</div>` : ''}</div>
+      ${totals ? `<div class="d-tot">${totals.map(([k, v, gt]) => `<div class="${gt ? 'gt' : ''}"><span>${k}</span><span>${v}</span></div>`).join('')}</div>` : '<div></div>'}</div>`
+      : `<div class="d-foot"><div class="mu" style="font-size:11px">มีต่อหน้าถัดไป...</div><div></div></div>`}
+    <div class="d-sign" style="grid-template-columns:repeat(${signs.length},1fr)">${signs.map(s => `<div><div class="ln">${s.name ? esc(s.name) : ''}</div>${s.t}<div class="dt">${s.d || 'วันที่ ......../......../........'}</div></div>`).join('')}</div>
+    <div class="d-pg">${pages > 1 ? `หน้า ${page}/${pages}` : ''}</div>
+  </div>`;
+}
+function buildDoc(base, rows, perPage = ROWS_PER_PAGE) {
+  const ch = chunk(rows, perPage);
+  return ch.map((r, i) => docPage({ ...base, rows: r, startNo: i * perPage + 1, last: i === ch.length - 1, page: i + 1, pages: ch.length })).join('');
+}
+const itemCell = j => `${esc(jobTitle(j))}${j.note ? `<div class="sub">${esc(j.note)}</div>` : ''}`;
+
+function printDn(no) {
+  const dn = S.data.deliveries.find(d => d.dn_no === no); if (!dn) return toast('ไม่พบใบส่งของ ' + no, true);
+  const cust = CM[dn.customer_id], jobs = dnJobs(dn), sum = r2(jobs.reduce((s, j) => s + num(j.amount), 0));
+  openPreview('ใบส่งของ ' + no, (o, copy) => {
+    const cols = [{ t: 'ลำดับ', e: 'No.', w: '9mm', a: 'center' }, { t: 'รายการ', e: 'Description' }, { t: 'PO ลูกค้า', e: 'Customer PO', w: '26mm' }, { t: 'จำนวน', e: 'Quantity', w: '30mm', a: 'right' }];
+    if (o.price) cols.push({ t: 'ราคา/หน่วย', e: 'Unit Price', w: '22mm', a: 'right' }, { t: 'จำนวนเงิน', e: 'Amount', w: '27mm', a: 'right' });
+    const rows = jobs.map(j => { const r = [itemCell(j), esc(j.po_no), `${qtyFmt(j.qty)} ${esc(j.unit || '')}`]; if (o.price) r.push(j.unit_price ? money(j.unit_price) : '', money(j.amount)); return r; });
+    return buildDoc({
+      title: 'ใบส่งของ', eng: 'DELIVERY NOTE', copy: (dn.status === 'ยกเลิก' ? 'ยกเลิก ' : '') + copy, showTax: cust?.vat_mode !== 'NONE', cust,
+      info: [['เลขที่', no], ['วันที่', be(dn.doc_date)], ['จำนวนรายการ', jobs.length + ' รายการ']], cols,
+      totals: o.price ? [['รวมจำนวนเงิน', money(sum), true]] : null, baht: o.price ? bahtText(sum) : '-',
+      note: esc(dn.note || ''), signs: [{ t: 'ผู้รับสินค้า / Received by' }, { t: 'ผู้ส่งสินค้า / Delivered by' }, { t: 'ผู้มีอำนาจลงนาม / Authorized' }]
+    }, rows);
+  }, { price: { label: 'แสดงราคา', v: false }, copy: { label: 'ต้นฉบับ + สำเนา', v: true } });
+}
+function printInv(no) {
+  const inv = S.data.invoices.find(i => i.inv_no === no); if (!inv) return toast('ไม่พบใบแจ้งหนี้ ' + no, true);
+  const cust = CM[inv.customer_id];
+  const jobs = S.data.jobs.filter(j => j.inv_no === no || (inv.status === 'ยกเลิก' && (inv.dn_nos || []).includes(j.dn_no)))
+    .sort((a, b) => (a.dn_no || '').localeCompare(b.dn_no || '') || a.recv_date.localeCompare(b.recv_date));
+  const dnDate = Object.fromEntries(S.data.deliveries.map(d => [d.dn_no, d.doc_date]));
+  const novat = inv.vat_mode === 'NONE';
+  openPreview('ใบแจ้งหนี้ ' + no, (o, copy) => buildDoc({
+    title: 'ใบแจ้งหนี้', eng: 'INVOICE', copy: (inv.status === 'ยกเลิก' ? 'ยกเลิก ' : '') + copy, showTax: !novat, cust,
+    info: [['เลขที่', no], ['วันที่', be(inv.doc_date)], ['เครดิต', inv.credit_days + ' วัน'], ['ครบกำหนดชำระ', be(inv.due_date)]],
+    cols: [{ t: 'ลำดับ', e: 'No.', w: '9mm', a: 'center' }, { t: 'รายการ', e: 'Description' }, { t: 'PO ลูกค้า', e: 'Customer PO', w: '24mm' },
+      { t: 'ใบส่งของ', e: 'Delivery Note', w: '27mm' }, { t: 'จำนวน', e: 'Quantity', w: '24mm', a: 'right' }, { t: 'จำนวนเงิน', e: 'Amount', w: '26mm', a: 'right' }],
+    totals: novat ? [['รวมเงินทั้งสิ้น', money(inv.total), true]]
+      : inv.vat_mode === 'IN' ? [['มูลค่าสินค้า/บริการ', money(inv.subtotal)], ['ภาษีมูลค่าเพิ่ม 7%', money(inv.vat)], ['รวมเงินทั้งสิ้น', money(inv.total), true]]
+      : [['รวมเป็นเงิน', money(inv.subtotal)], ['ภาษีมูลค่าเพิ่ม 7%', money(inv.vat)], ['รวมเงินทั้งสิ้น', money(inv.total), true]],
+    baht: bahtText(inv.total), note: [inv.vat_mode === 'IN' ? 'ราคาสินค้ารวมภาษีมูลค่าเพิ่มแล้ว' : '', esc(inv.note || '')].filter(Boolean).join(' · '),
+    signs: [{ t: 'ผู้รับเอกสาร / Received by' }, { t: 'ผู้มีอำนาจลงนาม / Authorized' }]
+  }, jobs.map(j => [itemCell(j), esc(j.po_no), `${j.dn_no || ''}<div class="sub">${be(dnDate[j.dn_no])}</div>`, `${qtyFmt(j.qty)} ${esc(j.unit || '')}`, money(j.amount)])),
+  { copy: { label: 'ต้นฉบับ + สำเนา', v: true } });
+}
+function printBl(no) {
+  const bl = S.data.billings.find(b => b.bl_no === no); if (!bl) return toast('ไม่พบใบวางบิล ' + no, true);
+  const cust = CM[bl.customer_id];
+  const invs = (bl.inv_nos || []).map(n => S.data.invoices.find(i => i.inv_no === n)).filter(Boolean);
+  openPreview('ใบวางบิล ' + no, (o, copy) => buildDoc({
+    title: 'ใบวางบิล', eng: 'BILLING NOTE', copy: (bl.status === 'ยกเลิก' ? 'ยกเลิก ' : '') + copy, showTax: true, cust,
+    info: [['เลขที่', no], ['วันที่', be(bl.doc_date)], ['จำนวน', invs.length + ' ฉบับ'], ['วันนัดชำระ', be(bl.appoint_date) || '-']],
+    cols: [{ t: 'ลำดับ', e: 'No.', w: '9mm', a: 'center' }, { t: 'เลขที่ใบแจ้งหนี้', e: 'Invoice No.', w: '34mm' }, { t: 'ลงวันที่', e: 'Date', w: '26mm', a: 'center' },
+      { t: 'ครบกำหนด', e: 'Due Date', w: '26mm', a: 'center' }, { t: 'รายละเอียด', e: 'Remark' }, { t: 'จำนวนเงิน', e: 'Amount', w: '30mm', a: 'right' }],
+    totals: [['รวมเงินทั้งสิ้น', money(bl.total), true]], baht: bahtText(bl.total), note: esc(bl.note || ''),
+    signs: [{ t: 'ผู้รับวางบิล / Received by', d: 'วันนัดรับเช็ค ......../......../........' }, { t: 'ผู้วางบิล / Billed by' }]
+  }, invs.map(i => [i.inv_no, be(i.doc_date), be(i.due_date), i.vat_mode === 'NONE' ? 'ไม่มี VAT' : i.vat_mode === 'IN' ? 'รวม VAT แล้ว' : 'รวม VAT 7%', money(i.total)]), 20),
+  { copy: { label: 'ต้นฉบับ + สำเนา', v: true } });
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && PV) closePreview(); });
+document.addEventListener('focusout', e => { if (e.target.classList?.contains('dt') && e.target.value) { const v = parseBE(e.target.value); if (v) e.target.value = be(v); } });
+start();
+</script>
+</body>
+</html>
