@@ -7,31 +7,63 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%237c3aed'/%3E%3Cpath d='M20 16h18l8 8v24H20z' fill='%23fff'/%3E%3Cpath d='M25 30h16M25 36h16M25 42h10' stroke='%237c3aed' stroke-width='3'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--g:#40982A;--gd:#2f7a1e;--r:#CC0C07;--p:#7c3aed;--bd:#d6d9de;--bg:#f4f5f7;--tx:#1f2328;--mu:#6b7280}
+:root{--g:#40982A;--gd:#2f7a1e;--r:#CC0C07;--p:#1d5fc4;--pk:#c2185b;--bd:#b9cbe4;--bg:#eef4fc;--tx:#1b2433;--mu:#5f6b7d;--nv:#173f7a}
 *{box-sizing:border-box}
-body{margin:0;font:13px Tahoma,Arial,sans-serif;color:var(--tx);background:var(--bg)}
+body{margin:0;font:13px Tahoma,Arial,sans-serif;color:var(--tx);background:var(--bg);overflow:hidden}
 button,input,select,textarea{font:inherit}
 input,select,textarea{border:1px solid var(--bd);border-radius:4px;padding:3px 6px;background:#fff;height:26px}
 textarea{height:auto}
-input:focus,select:focus,textarea:focus{outline:2px solid #c4b5fd;border-color:var(--p)}
+input:focus,select:focus,textarea:focus{outline:2px solid #a9c8f3;border-color:var(--p)}
 .btn{border:1px solid var(--bd);background:#fff;border-radius:4px;padding:3px 10px;height:26px;cursor:pointer;white-space:nowrap}
 .btn:hover{background:#f0f0f3}
-.btn.pri{background:var(--p);border-color:var(--p);color:#fff}.btn.pri:hover{background:#6d28d9}
+.btn.pri{background:linear-gradient(180deg,#4b8de8,#1d5fc4);border-color:#174fa6;color:#fff}.btn.pri:hover{background:#1a55b0}
 .btn.ok{background:var(--g);border-color:var(--g);color:#fff}.btn.ok:hover{background:var(--gd)}
 .btn.dg{color:var(--r);border-color:#f1b3b1}.btn.dg:hover{background:#fdecec}
 .btn.sm{height:22px;padding:1px 7px;font-size:12px}
 .btn:disabled{opacity:.5;cursor:default}
-header{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--bd);padding:6px 12px;position:sticky;top:0;z-index:5}
-header .logo{width:22px;height:22px;border-radius:5px;background:var(--p);display:grid;place-items:center;color:#fff;font-weight:bold}
-header h1{font-size:14px;margin:0;font-weight:bold}
-header .sp{flex:1}
-nav{display:flex;gap:2px;background:#fff;border-bottom:1px solid var(--bd);padding:0 12px;position:sticky;top:39px;z-index:4}
-nav a{padding:7px 12px;cursor:pointer;color:var(--mu);border-bottom:2px solid transparent}
-nav a.on{color:var(--p);border-color:var(--p);font-weight:bold}
-nav a .bdg{display:inline-block;min-width:16px;padding:0 4px;border-radius:8px;background:#ede9fe;color:var(--p);font-size:11px;text-align:center;margin-left:3px}
-main{padding:10px 12px;max-width:1500px}
-.card{background:#fff;border:1px solid var(--bd);border-radius:6px;padding:8px 10px;margin-bottom:10px}
-.card h3{margin:0 0 6px;font-size:13px;color:var(--p)}
+#app{height:100vh;display:grid;grid-template-rows:auto auto 1fr auto}
+.titlebar{display:flex;align-items:center;gap:12px;padding:6px 14px;background:linear-gradient(180deg,#f7fbff 0%,#dbe9fa 55%,#c6dcf6 100%);border-bottom:1px solid #9dbbe3}
+.titlebar .appico{width:38px;height:38px}
+.titlebar .ttl{font:bold 19px Tahoma;color:var(--pk);letter-spacing:.3px;line-height:1.1}
+.titlebar .ttl small{display:block;font:12px Tahoma;color:var(--nv);letter-spacing:0}
+.titlebar .sp{flex:1}
+.titlebar .brand{font:bold italic 24px Georgia,serif;color:#7a1747;text-shadow:1px 1px 0 #fff}
+.titlebar .brand b{color:var(--g)}
+.toolbar{display:flex;align-items:center;gap:8px;padding:4px 12px;background:linear-gradient(180deg,#5d97e6,#2f6fd0);color:#fff;border-bottom:1px solid #1f56a8}
+.toolbar .lbl{font-weight:bold;color:#fff;text-shadow:0 1px 0 #1f56a8}
+.toolbar input{height:24px;width:230px;border-color:#1f56a8}
+.toolbar .sp{flex:1}
+.toolbar .who{color:#e6f0ff}
+.toolbar .btn{height:24px;border-color:#1f56a8}
+.body{display:grid;grid-template-columns:230px 1fr;min-height:0}
+aside{background:#fff;border-right:1px solid #9dbbe3;overflow:auto;display:flex;flex-direction:column}
+aside .ah{background:linear-gradient(180deg,#7fa9e6,#4a7fd1);color:#fff;font-weight:bold;padding:5px 10px;font-size:12px}
+.tree{padding:6px 4px;flex:1}
+.tree a{display:flex;align-items:center;gap:6px;padding:4px 8px;cursor:pointer;border-radius:3px;font-size:14px;color:#111;white-space:nowrap}
+.tree a svg{width:18px;height:18px;flex:none}
+.tree a:hover{background:#e7f0fc}
+.tree a.on{background:#cfe0f8;outline:1px solid #8fb2e6;font-weight:bold}
+.tree .grp{margin-top:6px;padding:4px 8px 2px;font-size:11px;color:var(--mu);border-top:1px dotted #c8d6ea}
+.tree .bdg{margin-left:auto;min-width:18px;padding:0 5px;border-radius:9px;background:var(--pk);color:#fff;font-size:11px;text-align:center;font-weight:bold}
+aside .mini{padding:8px 10px;border-top:1px solid #dce6f3;font-size:11.5px;color:var(--mu);line-height:1.6;background:#f6f9fe}
+aside .mini b{color:var(--nv)}
+#view{overflow:auto;padding:10px 12px;background:linear-gradient(180deg,#ffffff 0,#eaf2fd 260px,#d9e8fb 100%)}
+.crumb{color:var(--pk);font-weight:bold;margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:6px}
+.crumb svg{width:20px;height:20px}
+.statusbar{display:flex;gap:16px;padding:3px 12px;background:linear-gradient(180deg,#e9eef5,#d3dce8);border-top:1px solid #a9b9cf;font-size:11.5px;color:#334}
+.statusbar span+span{border-left:1px solid #a9b9cf;padding-left:16px}
+.tiles{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:12px}
+.tile{width:132px;padding:10px 6px 8px;text-align:center;cursor:pointer;border:1px solid transparent;border-radius:4px;position:relative}
+.tile:hover{border-color:#8fb2e6;background:#ffffffb0;box-shadow:0 1px 4px #1d5fc433}
+.tile svg{width:56px;height:56px;filter:drop-shadow(1px 2px 1px #0003)}
+.tile .tl{font-weight:bold;color:var(--pk);font-size:14px;margin-top:4px;line-height:1.25}
+.tile .ts{font-size:11px;color:var(--mu)}
+.tile .bdg{position:absolute;top:4px;right:18px;min-width:20px;padding:1px 6px;border-radius:10px;background:var(--r);color:#fff;font-size:11.5px;font-weight:bold;box-shadow:0 1px 2px #0004}
+.flow{color:#7ea3d8;font-size:22px;font-weight:bold}
+.card{background:#fff;border:1px solid var(--bd);border-radius:4px;padding:0 10px 8px;margin-bottom:10px;box-shadow:0 1px 3px #1d5fc41a}
+.card h3{margin:0 -10px 8px;padding:5px 10px;font-size:13px;color:var(--nv);background:linear-gradient(180deg,#f3f8ff,#d6e5f9);border-bottom:1px solid var(--bd);border-radius:4px 4px 0 0}
+.card>h3:only-child{margin-bottom:0}
+.card.nohead{padding-top:8px}
 .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end}
 .f{display:flex;flex-direction:column;gap:2px}
 .f label{font-size:11px;color:var(--mu)}
@@ -39,21 +71,24 @@ main{padding:10px 12px;max-width:1500px}
 table.t{border-collapse:collapse;width:100%;background:#fff}
 table.t th,table.t td{border-bottom:1px solid #eceef1;padding:3px 6px;vertical-align:top}
 
-table.t th{background:#f7f7f9;font-weight:bold;text-align:left;position:sticky;top:0;font-size:12px;color:#4b5563}
+table.t th{background:linear-gradient(180deg,#f2f7fe,#dce8f8);font-weight:bold;text-align:left;position:sticky;top:0;font-size:12px;color:var(--nv);border-bottom:1px solid var(--bd)}
+table.t tbody tr:nth-child(even) td{background:#f7faff}
+table.t th{white-space:nowrap}
+td.cn{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.t th.r{text-align:right}table.t th.c{text-align:center}
-table.t tr:hover td{background:#faf8ff}
+table.t tbody tr:hover td{background:#fff6d6}
 table.t tfoot td{font-weight:bold;border-top:1px solid var(--bd);background:#fafafa}
-.tw{max-height:calc(100vh - 330px);overflow:auto;border:1px solid var(--bd);border-radius:4px}
+.tw{max-height:calc(100vh - 380px);overflow:auto;border:1px solid var(--bd);border-radius:4px}
 .st{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;white-space:nowrap}
 .st.w{background:#fef3c7;color:#92400e}.st.d{background:#dbeafe;color:#1e40af}.st.i{background:#dcfce7;color:#166534}
-.st.x{background:#f3f4f6;color:#9ca3af;text-decoration:line-through}.st.u{background:#fee2e2;color:#991b1b}.st.p{background:#ede9fe;color:#5b21b6}
-.grid2{display:grid;grid-template-columns:minmax(380px,1fr) 1.4fr;gap:10px;align-items:start}
+.st.x{background:#f3f4f6;color:#9ca3af;text-decoration:line-through}.st.u{background:#fee2e2;color:#991b1b}.st.p{background:#e0ebfb;color:#1d4f9e}
+.grid2{display:grid;grid-template-columns:minmax(420px,1.15fr) 1fr;gap:10px;align-items:start}
 @media(max-width:1100px){.grid2{grid-template-columns:1fr}}
 .sum{display:flex;gap:16px;flex-wrap:wrap;padding:6px 0}
 .sum b{font-size:14px}
 .empty{padding:14px;text-align:center;color:var(--mu)}
 .lnk{color:var(--p);cursor:pointer;text-decoration:underline}
-#toast{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;flex-direction:column;gap:6px}
+#toast{position:fixed;right:14px;bottom:34px;z-index:50;display:flex;flex-direction:column;gap:6px}
 #toast div{background:#111827;color:#fff;padding:7px 12px;border-radius:5px;max-width:420px;box-shadow:0 2px 8px #0003}
 #toast div.err{background:#b91c1c}
 #busy{position:fixed;inset:0;background:#fff8;z-index:40;display:none;place-items:center}
@@ -61,7 +96,8 @@ table.t tfoot td{font-weight:bold;border-top:1px solid var(--bd);background:#faf
 .modal{position:fixed;inset:0;background:#0006;z-index:30;display:flex;align-items:center;justify-content:center}
 .modal .box{background:#fff;border-radius:8px;padding:12px 14px;min-width:340px;max-width:92vw}
 .modal .box h3{margin:0 0 8px;font-size:14px}
-#login{max-width:340px;margin:12vh auto}
+#login{max-width:360px;margin:12vh auto;padding-top:0}
+body:has(#login[style*=block]){overflow:auto}
 /* ---------- print preview ---------- */
 #pv{position:fixed;inset:0;background:#525659;z-index:20;overflow:auto;display:none}
 .pv-bar{position:sticky;top:0;background:#323639;color:#fff;padding:7px 12px;display:flex;gap:12px;align-items:center;z-index:2}
@@ -72,7 +108,8 @@ table.t tfoot td{font-weight:bold;border-top:1px solid var(--bd);background:#faf
 @media print{
   @page{size:A4;margin:0}
   body{background:#fff}
-  header,nav,main,#toast,#busy,.modal,.pv-bar,#login{display:none!important}
+  #app,#toast,#busy,.modal,.pv-bar,#login{display:none!important}
+  body{overflow:visible}
   #pv{position:static;display:block!important;background:#fff;overflow:visible}
   #pages{padding:0}
   .page{margin:0;box-shadow:none;page-break-after:always;break-after:page}
@@ -126,7 +163,7 @@ table.t tfoot td{font-weight:bold;border-top:1px solid var(--bd);background:#faf
 <body>
 
 <div id="login" class="card" style="display:none">
-  <h3 style="font-size:15px">ระบบใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล</h3>
+  <h3 style="font-size:14px;color:var(--pk)">ระบบใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล</h3>
   <div class="mu" style="margin-bottom:10px">V-pack งานปั๊ม — เข้าสู่ระบบ</div>
   <div class="f" style="margin-bottom:6px"><label>อีเมล</label><input id="lgEmail" type="email" autocomplete="username"></div>
   <div class="f" style="margin-bottom:10px"><label>รหัสผ่าน</label><input id="lgPass" type="password" autocomplete="current-password"></div>
@@ -135,16 +172,25 @@ table.t tfoot td{font-weight:bold;border-top:1px solid var(--bd);background:#faf
 </div>
 
 <div id="app" style="display:none">
-<header>
-  <div class="logo">฿</div>
-  <h1>ใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล <span class="mu" style="font-weight:normal">งานปั๊ม</span></h1>
+<div class="titlebar">
+  <span id="appIco"></span>
+  <div class="ttl">ระบบใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล<small>งานปั๊ม (ไดคัท · ปรุ · นูน · ฟอยล์)</small></div>
   <div class="sp"></div>
-  <span class="mu" id="who"></span>
+  <div class="brand"><b>V</b>-pack <span style="font:12px Tahoma;color:#555;font-style:normal">Billing</span></div>
+</div>
+<div class="toolbar">
+  <span class="lbl">🔍 ค้นหา</span>
+  <input id="qSearch" placeholder="เลขที่เอกสาร / PO / ชื่องาน แล้วกด Enter">
+  <span class="sp"></span>
+  <span class="who" id="who"></span>
   <button class="btn sm" id="btnReload">⟳ โหลดข้อมูลใหม่</button>
-  <button class="btn sm" id="btnLogout">ออกจากระบบ</button>
-</header>
-<nav id="tabs"></nav>
-<main id="view"></main>
+  <button class="btn sm" id="btnLogout">⏻ ออกจากระบบ</button>
+</div>
+<div class="body">
+  <aside><div class="ah">เมนูหลัก</div><div class="tree" id="tabs"></div><div class="mini" id="mini"></div></aside>
+  <div id="view"></div>
+</div>
+<div class="statusbar" id="statusbar"></div>
 </div>
 
 <div id="pv">
@@ -249,7 +295,7 @@ const custName = id => CM[id]?.name || '(ไม่พบลูกค้า)';
 const jobTitle = j => { const t = j.job_type && j.job_type !== 'อื่น ๆ' ? j.job_type.trim() : '', d = (j.description || '').trim(); return !t || d.startsWith(t) ? d : (t + ' ' + d).trim(); };
 const ago = iso => Math.floor((Date.parse(todayISO()) - Date.parse(iso)) / 86400000);
 
-function toast(msg, err) { const d = document.createElement('div'); d.textContent = msg; if (err) d.className = 'err'; $('toast').appendChild(d); setTimeout(() => d.remove(), err ? 6000 : 3000); }
+function toast(msg, err) { const d = document.createElement('div'); d.textContent = msg; if (err) d.className = 'err'; $('toast').appendChild(d); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => d.remove(), err ? 6000 : 3000); }
 function errMsg(e) { return e?.message || String(e); }
 async function run(fn, okMsg) {
   $('busy').style.display = 'grid';
@@ -296,8 +342,8 @@ async function doLogin() {
   catch (e) { $('lgErr').textContent = /invalid/i.test(errMsg(e)) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : errMsg(e); }
 }
 async function enter(u) {
-  S.user = u; $('login').style.display = 'none'; $('app').style.display = 'block';
-  $('who').textContent = u.email;
+  S.user = u; $('login').style.display = 'none'; $('app').style.display = 'grid';
+  $('who').textContent = '👤 ' + u.email; $('appIco').innerHTML = ICON.app.replace('<svg', '<svg class="appico"');
   await reload();
 }
 async function reload(quiet) {
@@ -313,17 +359,40 @@ $('btnReload').onclick = () => reload().then(() => toast('โหลดข้อ�
 $('btnLogout').onclick = async () => { await DB.logout(); location.reload(); };
 
 /* ======================= render ======================= */
-const TABS = [['overview', 'ภาพรวม'], ['jobs', 'รับงาน'], ['dn', 'ใบส่งของ'], ['inv', 'ใบแจ้งหนี้'], ['bl', 'ใบวางบิล'], ['cust', 'ลูกค้า']];
-function render() {
+const ICON = {
+  jobs: `<svg viewBox="0 0 64 64"><rect x="12" y="8" width="40" height="50" rx="4" fill="#f4b740"/><rect x="16" y="14" width="32" height="40" rx="2" fill="#fff"/><rect x="24" y="4" width="16" height="9" rx="3" fill="#8a5a12"/><path d="M21 25h22M21 32h22M21 39h14" stroke="#7aa7e0" stroke-width="3" stroke-linecap="round"/><circle cx="44" cy="46" r="9" fill="#40982A"/><path d="M44 41v10M39 46h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
+  dn: `<svg viewBox="0 0 64 64"><rect x="4" y="20" width="34" height="24" rx="2" fill="#3b82f6"/><path d="M38 26h12l9 9v9H38z" fill="#1d4ed8"/><path d="M41 29h8l6 6h-14z" fill="#bfdbfe"/><rect x="9" y="12" width="22" height="16" rx="1" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/><circle cx="16" cy="47" r="6" fill="#334155"/><circle cx="16" cy="47" r="2.5" fill="#cbd5e1"/><circle cx="48" cy="47" r="6" fill="#334155"/><circle cx="48" cy="47" r="2.5" fill="#cbd5e1"/></svg>`,
+  inv: `<svg viewBox="0 0 64 64"><path d="M14 4h28l10 10v46H14z" fill="#fff" stroke="#64748b" stroke-width="2"/><path d="M42 4v10h10" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/><path d="M20 20h16M20 27h24M20 34h24" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><circle cx="42" cy="46" r="12" fill="#CC0C07"/><text x="42" y="51.5" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle" font-family="Tahoma">฿</text></svg>`,
+  bl: `<svg viewBox="0 0 64 64"><path d="M6 16h20l5 6h27v32H6z" fill="#e0a526"/><rect x="12" y="10" width="34" height="30" rx="1" fill="#fff" stroke="#94a3b8" stroke-width="1.5" transform="rotate(-6 29 25)"/><rect x="16" y="13" width="34" height="30" rx="1" fill="#fff" stroke="#94a3b8" stroke-width="1.5" transform="rotate(4 33 28)"/><path d="M6 26h52v28H6z" fill="#f6c343"/><path d="M24 40l5 5 11-11" stroke="#40982A" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  paid: `<svg viewBox="0 0 64 64"><ellipse cx="26" cy="46" rx="18" ry="6" fill="#b7791f"/><rect x="8" y="34" width="36" height="12" fill="#d69e2e"/><ellipse cx="26" cy="34" rx="18" ry="6" fill="#f6e05e"/><ellipse cx="40" cy="30" rx="18" ry="6" fill="#b7791f"/><rect x="22" y="18" width="36" height="12" fill="#d69e2e"/><ellipse cx="40" cy="18" rx="18" ry="6" fill="#faf089"/><text x="40" y="22" font-size="10" font-weight="bold" fill="#975a16" text-anchor="middle" font-family="Tahoma">฿</text></svg>`,
+  cust: `<svg viewBox="0 0 64 64"><circle cx="22" cy="22" r="9" fill="#60a5fa"/><path d="M6 52c0-10 7-17 16-17s16 7 16 17z" fill="#3b82f6"/><circle cx="42" cy="20" r="10" fill="#f59e0b"/><path d="M24 54c0-11 8-19 18-19s18 8 18 19z" fill="#d97706"/></svg>`,
+  home: `<svg viewBox="0 0 64 64"><path d="M8 30L32 8l24 22" stroke="#c2185b" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M15 28v26h34V28" fill="#fde7ef" stroke="#c2185b" stroke-width="3"/><rect x="27" y="38" width="10" height="16" fill="#c2185b"/></svg>`,
+  app: `<svg viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="12" fill="#7c3aed"/><path d="M20 16h18l8 8v24H20z" fill="#fff"/><path d="M25 30h16M25 36h16M25 42h10" stroke="#7c3aed" stroke-width="3"/></svg>`
+};
+
+const TABS = [['overview', 'หน้าหลัก', 'home'], ['jobs', 'รับงาน / บันทึกงาน', 'jobs'], ['dn', 'ใบส่งของ', 'dn'], ['inv', 'ใบแจ้งหนี้', 'inv'], ['bl', 'ใบวางบิล', 'bl'], ['cust', 'ข้อมูลลูกค้า', 'cust']];
+function counts() {
   const D = S.data;
-  const waitN = D.jobs.filter(j => j.status === 'รอส่ง').length;
-  const dnOpen = D.deliveries.filter(d => d.status !== 'ยกเลิก' && !d.inv_no).length;
-  const invOpen = D.invoices.filter(i => i.status !== 'ยกเลิก' && !i.bl_no).length;
-  const badge = { jobs: waitN, dn: waitN, inv: dnOpen, bl: invOpen };
-  $('tabs').innerHTML = TABS.map(([k, t]) => `<a class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${t}${badge[k] ? `<span class="bdg">${badge[k]}</span>` : ''}</a>`).join('');
+  return {
+    wait: D.jobs.filter(j => j.status === 'รอส่ง').length,
+    dnOpen: D.deliveries.filter(d => d.status !== 'ยกเลิก' && !d.inv_no).length,
+    invOpen: D.invoices.filter(i => i.status !== 'ยกเลิก' && !i.bl_no).length,
+    unpaid: D.invoices.filter(i => i.status === 'ค้างชำระ').length,
+    unpaidAmt: D.invoices.filter(i => i.status === 'ค้างชำระ').reduce((s, i) => s + num(i.total), 0)
+  };
+}
+function render() {
+  const c = counts(), badge = { jobs: c.wait, dn: c.wait, inv: c.dnOpen, bl: c.invOpen };
+  const item = ([k, t, ic]) => `<a class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${ICON[ic]}${t}${badge[k] ? `<span class="bdg">${badge[k]}</span>` : ''}</a>`;
+  $('tabs').innerHTML = item(TABS[0]) + '<div class="grp">เอกสาร</div>' + TABS.slice(1, 5).map(item).join('') + '<div class="grp">ข้อมูลหลัก</div>' + item(TABS[5]);
+  $('mini').innerHTML = `งานรอส่ง <b>${c.wait}</b> รายการ<br>ใบส่งของรอออกใบแจ้งหนี้ <b>${c.dnOpen}</b><br>ใบแจ้งหนี้รอวางบิล <b>${c.invOpen}</b><br>ค้างชำระ <b>${money(c.unpaidAmt)}</b>`;
+  $('statusbar').innerHTML = `<span>ผู้ใช้: ${esc(S.user?.email || '')}</span><span>วันที่ ${be(todayISO())}</span><span>ลูกค้า ${S.data.customers.filter(x => x.active).length} ราย</span><span>งานทั้งหมด ${S.data.jobs.length} รายการ</span><span style="margin-left:auto">V-pack Billing</span>`;
   ({ overview: vOverview, jobs: vJobs, dn: vDn, inv: vInv, bl: vBl, cust: vCust })[S.tab]();
 }
-function go(t) { S.tab = t; render(); window.scrollTo(0, 0); }
+function withCrumb(fn, key) {
+  return function () { fn(); const t = TABS.find(x => x[0] === key); $('view').insertAdjacentHTML('afterbegin', `<div class="crumb">${ICON[t[2]]}${t[1]}</div>`); };
+}
+function go(t) { S.tab = t; render(); $('view').scrollTop = 0; }
 const custOptions = (sel, extra = '', counter) => {
   const list = S.data.customers.filter(c => c.active || c.id === sel).sort((a, b) => a.name.localeCompare(b.name, 'th'));
   return extra + list.map(c => { const n = counter ? counter(c.id) : 0; return `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}${n ? ` (${n})` : ''}</option>`; }).join('');
@@ -348,7 +417,18 @@ function vOverview() {
   const T = ids.reduce((t, id) => { for (const k in by[id]) t[k] = (t[k] || 0) + by[id][k]; return t; }, {});
   const oldJobs = D.jobs.filter(j => j.status === 'รอส่ง').sort((a, b) => a.recv_date.localeCompare(b.recv_date)).slice(0, 15);
   const overdue = D.invoices.filter(i => i.status === 'ค้างชำระ' && i.due_date && i.due_date < todayISO()).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const c = counts();
+  const tile = (k, ic, t, sub, n) => `<div class="tile" onclick="go('${k}')">${n ? `<span class="bdg">${n}</span>` : ''}${ICON[ic]}<div class="tl">${t}</div><div class="ts">${sub}</div></div>`;
   $('view').innerHTML = `
+  <div class="tiles">
+    ${tile('jobs', 'jobs', 'รับงาน', 'บันทึกงานที่ลูกค้าส่งมา', c.wait)}<span class="flow">➜</span>
+    ${tile('dn', 'dn', 'ใบส่งของ', 'ออกทุกครั้งที่ส่งงาน', c.wait)}<span class="flow">➜</span>
+    ${tile('inv', 'inv', 'ใบแจ้งหนี้', 'รวมใบส่งของสิ้นเดือน', c.dnOpen)}<span class="flow">➜</span>
+    ${tile('bl', 'bl', 'ใบวางบิล', 'รวมใบแจ้งหนี้ไปวางบิล', c.invOpen)}<span class="flow">➜</span>
+    ${tile('inv', 'paid', 'รับชำระ', 'บันทึกที่ใบแจ้งหนี้', c.unpaid)}
+    <span style="width:24px"></span>
+    ${tile('cust', 'cust', 'ข้อมูลลูกค้า', 'ที่อยู่ · เครดิต · VAT', 0)}
+  </div>
   <div class="card"><h3>สถานะงานแยกตามลูกค้า</h3>
     <div class="sum">
       <span>งานรอส่ง <b>${T.wait || 0}</b> รายการ</span>
@@ -358,7 +438,7 @@ function vOverview() {
       <span style="color:var(--r)">เกินกำหนด <b>${money(T.overdue)}</b></span>
     </div>
     ${ids.length ? `<div class="tw" style="max-height:none"><table class="t"><thead><tr><th>ลูกค้า</th><th class="r">งานรอส่ง</th><th class="r">ยอดงานรอส่ง</th><th class="r">ใบส่งของรอออกใบแจ้งหนี้</th><th class="r">ยอด</th><th class="r">ใบแจ้งหนี้รอวางบิล</th><th class="r">ยอด</th><th class="r">ค้างชำระ</th><th class="r">เกินกำหนด</th></tr></thead><tbody>
-    ${ids.map(id => { const r = by[id]; return `<tr><td>${esc(custName(id))}</td>
+    ${ids.map(id => { const r = by[id]; return `<tr><td class="cn">${esc(custName(id))}</td>
       <td class="r">${r.wait ? `<span class="lnk" onclick="S.f.jobCust='${id}';S.f.jobStatus='รอส่ง';go('jobs')">${r.wait}</span>` : '-'}</td><td class="r">${r.waitAmt ? money(r.waitAmt) : '-'}</td>
       <td class="r">${r.dn ? `<span class="lnk" onclick="S.sel.invCust='${id}';S.sel.invDns=new Set();go('inv')">${r.dn}</span>` : '-'}</td><td class="r">${r.dnAmt ? money(r.dnAmt) : '-'}</td>
       <td class="r">${r.inv ? `<span class="lnk" onclick="S.sel.blCust='${id}';S.sel.blInvs=new Set();go('bl')">${r.inv}</span>` : '-'}</td><td class="r">${r.invAmt ? money(r.invAmt) : '-'}</td>
@@ -368,12 +448,12 @@ function vOverview() {
   <div class="grid2">
     <div class="card"><h3>งานรอส่งที่ค้างนานที่สุด</h3>
       ${oldJobs.length ? `<table class="t"><thead><tr><th>รับงาน</th><th>ลูกค้า</th><th>รายการ</th><th class="r">ค้าง (วัน)</th></tr></thead><tbody>
-      ${oldJobs.map(j => `<tr><td class="nw">${be(j.recv_date)}</td><td>${esc(custName(j.customer_id))}</td><td>${esc(jobTitle(j))}${j.po_no ? ` <span class="mu">${esc(j.po_no)}</span>` : ''}</td><td class="r" style="${ago(j.recv_date) > 7 ? 'color:var(--r);font-weight:bold' : ''}">${ago(j.recv_date)}</td></tr>`).join('')}
+      ${oldJobs.map(j => `<tr><td class="nw">${be(j.recv_date)}</td><td class="cn">${esc(custName(j.customer_id))}</td><td>${esc(jobTitle(j))}${j.po_no ? ` <span class="mu">${esc(j.po_no)}</span>` : ''}</td><td class="r" style="${ago(j.recv_date) > 7 ? 'color:var(--r);font-weight:bold' : ''}">${ago(j.recv_date)}</td></tr>`).join('')}
       </tbody></table>` : '<div class="empty">ไม่มีงานรอส่ง</div>'}
     </div>
     <div class="card"><h3>ใบแจ้งหนี้เกินกำหนดชำระ</h3>
       ${overdue.length ? `<table class="t"><thead><tr><th>เลขที่</th><th>ลูกค้า</th><th>ครบกำหนด</th><th class="r">ยอด</th><th class="r">เกิน (วัน)</th></tr></thead><tbody>
-      ${overdue.map(i => `<tr><td>${i.inv_no}</td><td>${esc(custName(i.customer_id))}</td><td>${be(i.due_date)}</td><td class="r">${money(i.total)}</td><td class="r" style="color:var(--r)">${ago(i.due_date)}</td></tr>`).join('')}
+      ${overdue.map(i => `<tr><td>${i.inv_no}</td><td class="cn">${esc(custName(i.customer_id))}</td><td>${be(i.due_date)}</td><td class="r">${money(i.total)}</td><td class="r" style="color:var(--r)">${ago(i.due_date)}</td></tr>`).join('')}
       </tbody></table>` : '<div class="empty">ไม่มีใบเกินกำหนด</div>'}
     </div>
   </div>`;
@@ -413,7 +493,7 @@ function vJobs() {
     <datalist id="dlUnits">${UNITS.map(t => `<option value="${t}">`).join('')}</datalist>
     ${!D.customers.length ? '<div style="color:var(--r);margin-top:6px">ยังไม่มีลูกค้า — ไปเพิ่มที่แท็บ "ลูกค้า" ก่อนนะคะ</div>' : ''}
   </div>
-  <div class="card">
+  <div class="card"><h3>รายการงาน</h3>
     <div class="row" style="margin-bottom:6px">
       <div class="f"><label>ลูกค้า</label><select id="fjCust" style="width:230px">${custOptions(f.jobCust, '<option value="">ทุกลูกค้า</option>')}</select></div>
       <div class="f"><label>สถานะ</label><select id="fjSt">
@@ -424,7 +504,7 @@ function vJobs() {
     </div>
     <div class="tw"><table class="t"><thead><tr><th>รับงาน</th><th>ลูกค้า</th><th>PO</th><th>รายการ</th><th class="r">จำนวน</th><th class="r">จำนวนเงิน</th><th>กำหนดส่ง</th><th>สถานะ</th><th>ใบส่งของ</th><th>ใบแจ้งหนี้</th><th></th></tr></thead><tbody>
     ${list.map(j => `<tr>
-      <td class="nw">${be(j.recv_date)}</td><td>${esc(custName(j.customer_id))}</td><td class="nw">${esc(j.po_no)}</td>
+      <td class="nw">${be(j.recv_date)}</td><td class="cn" title="${esc(custName(j.customer_id))}">${esc(custName(j.customer_id))}</td><td class="nw">${esc(j.po_no)}</td>
       <td>${esc(jobTitle(j))}${j.note ? `<div class="mu" style="font-size:11px">${esc(j.note)}</div>` : ''}</td>
       <td class="r nw">${qtyFmt(j.qty)} ${esc(j.unit || '')}</td><td class="r">${num(j.amount) ? money(j.amount) : '<span style="color:var(--r)">ยังไม่ใส่ราคา</span>'}</td>
       <td class="nw" style="${j.due_date && j.status === 'รอส่ง' && j.due_date < todayISO() ? 'color:var(--r);font-weight:bold' : ''}">${be(j.due_date)}</td>
@@ -461,8 +541,8 @@ async function saveJob() {
     vJobs(); $('jDesc').focus();
   } catch (e) { if (!e._shown) toast(errMsg(e), true); }
 }
-function editJob(id) { S.editJob = { ...S.data.jobs.find(j => j.id === id) }; vJobs(); window.scrollTo(0, 0); }
-function copyJob(id) { const j = S.data.jobs.find(x => x.id === id); S.editJob = { ...j, id: null, recv_date: todayISO(), status: null, dn_no: null, inv_no: null }; vJobs(); window.scrollTo(0, 0); toast('คัดลอกมาที่ฟอร์มแล้ว แก้ไขแล้วกดบันทึก'); }
+function editJob(id) { S.editJob = { ...S.data.jobs.find(j => j.id === id) }; vJobs(); $('view').scrollTop = 0; }
+function copyJob(id) { const j = S.data.jobs.find(x => x.id === id); S.editJob = { ...j, id: null, recv_date: todayISO(), status: null, dn_no: null, inv_no: null }; vJobs(); $('view').scrollTop = 0; toast('คัดลอกมาที่ฟอร์มแล้ว แก้ไขแล้วกดบันทึก'); }
 async function delJob(id) { const j = S.data.jobs.find(x => x.id === id); if (!confirm('ลบงาน "' + jobTitle(j) + '" ?')) return; await run(() => DB.remove('jobs', id), 'ลบแล้ว').catch(() => {}); }
 
 /* ---------- ใบส่งของ ---------- */
@@ -495,7 +575,7 @@ function vDn() {
       <div class="f"><label>เดือน</label><select id="fdMon">${monthOptions(D.deliveries.map(d => d.doc_date), f.dnMonth)}</select></div>
     </div>
     <div class="tw"><table class="t"><thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th class="r">รายการ</th><th class="r">ยอด</th><th>สถานะ</th><th>ใบแจ้งหนี้</th><th></th></tr></thead><tbody>
-    ${list.map(d => `<tr><td class="nw"><b>${d.dn_no}</b></td><td class="nw">${be(d.doc_date)}</td><td>${esc(custName(d.customer_id))}</td><td class="r">${dnJobs(d).length}</td><td class="r">${money(dnAmount(d))}</td>
+    ${list.map(d => `<tr><td class="nw"><b>${d.dn_no}</b></td><td class="nw">${be(d.doc_date)}</td><td class="cn">${esc(custName(d.customer_id))}</td><td class="r">${dnJobs(d).length}</td><td class="r">${money(dnAmount(d))}</td>
       <td>${d.status === 'ยกเลิก' ? stBadge('ยกเลิก') : d.inv_no ? stBadge('ออกใบแจ้งหนี้แล้ว') : stBadge('ส่งแล้ว')}</td><td class="nw">${d.inv_no || ''}</td>
       <td class="nw"><button class="btn sm" onclick="printDn('${d.dn_no}')">พิมพ์</button>
       ${d.status !== 'ยกเลิก' && !d.inv_no ? `<button class="btn sm dg" onclick="cancelDoc('cancel_delivery','p_dn','${d.dn_no}','ใบส่งของ')">ยกเลิก</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">ยังไม่มีใบส่งของ</td></tr>'}
@@ -569,7 +649,7 @@ function vInv() {
       <div class="f"><label>สถานะ</label><select id="fiSt">${[['', 'ทั้งหมด'], ['nobl', 'ยังไม่วางบิล'], ['ค้างชำระ', 'ค้างชำระ'], ['ชำระแล้ว', 'ชำระแล้ว'], ['ยกเลิก', 'ยกเลิก']].map(([v, t]) => `<option value="${v}" ${f.invStatus === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     </div>
     <div class="tw"><table class="t"><thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th class="r">ยอดรวม</th><th>ครบกำหนด</th><th>สถานะ</th><th>ใบวางบิล</th><th></th></tr></thead><tbody>
-    ${list.map(i => `<tr><td class="nw"><b>${i.inv_no}</b></td><td class="nw">${be(i.doc_date)}</td><td>${esc(custName(i.customer_id))}</td><td class="r">${money(i.total)}</td>
+    ${list.map(i => `<tr><td class="nw"><b>${i.inv_no}</b></td><td class="nw">${be(i.doc_date)}</td><td class="cn">${esc(custName(i.customer_id))}</td><td class="r">${money(i.total)}</td>
       <td class="nw" style="${i.status === 'ค้างชำระ' && i.due_date < todayISO() ? 'color:var(--r);font-weight:bold' : ''}">${be(i.due_date)}</td>
       <td>${stBadge(i.status)}${i.paid_date ? `<div class="mu" style="font-size:11px">${be(i.paid_date)} ${esc(i.paid_note || '')}</div>` : ''}</td><td class="nw">${i.bl_no || ''}</td>
       <td class="nw"><button class="btn sm" onclick="printInv('${i.inv_no}')">พิมพ์</button>
@@ -658,7 +738,7 @@ function vBl() {
       <div class="f"><label>เดือน</label><select id="fbMon">${monthOptions(D.billings.map(b => b.doc_date), f.blMonth)}</select></div>
     </div>
     <div class="tw"><table class="t"><thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th>ใบแจ้งหนี้</th><th class="r">ยอดรวม</th><th>นัดชำระ</th><th>สถานะ</th><th></th></tr></thead><tbody>
-    ${list.map(b => `<tr><td class="nw"><b>${b.bl_no}</b></td><td class="nw">${be(b.doc_date)}</td><td>${esc(custName(b.customer_id))}</td><td style="font-size:11.5px">${(b.inv_nos || []).join(', ')}</td><td class="r">${money(b.total)}</td><td class="nw">${be(b.appoint_date)}</td><td>${stBadge(b.status)}</td>
+    ${list.map(b => `<tr><td class="nw"><b>${b.bl_no}</b></td><td class="nw">${be(b.doc_date)}</td><td class="cn">${esc(custName(b.customer_id))}</td><td style="font-size:11.5px">${(b.inv_nos || []).join(', ')}</td><td class="r">${money(b.total)}</td><td class="nw">${be(b.appoint_date)}</td><td>${stBadge(b.status)}</td>
       <td class="nw"><button class="btn sm" onclick="printBl('${b.bl_no}')">พิมพ์</button>
       ${b.status !== 'ยกเลิก' ? `<button class="btn sm dg" onclick="cancelDoc('cancel_billing','p_bl','${b.bl_no}','ใบวางบิล')">ยกเลิก</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">ยังไม่มีใบวางบิล</td></tr>'}
     </tbody></table></div>
@@ -702,9 +782,9 @@ function vCust() {
       ${e.id ? '<button class="btn" id="cCancel">ยกเลิกแก้ไข</button>' : ''}
     </div>
   </div>
-  <div class="card"><div class="tw"><table class="t"><thead><tr><th>รหัส</th><th>ชื่อลูกค้า</th><th>ที่อยู่</th><th>เลขผู้เสียภาษี</th><th>สาขา</th><th class="r">เครดิต</th><th>VAT</th><th>สถานะ</th><th></th></tr></thead><tbody>
+  <div class="card nohead"><div class="tw"><table class="t"><thead><tr><th>รหัส</th><th>ชื่อลูกค้า</th><th>ที่อยู่</th><th>เลขผู้เสียภาษี</th><th>สาขา</th><th class="r">เครดิต</th><th>VAT</th><th>สถานะ</th><th></th></tr></thead><tbody>
   ${list.map(c => `<tr style="${c.active ? '' : 'color:#aaa'}"><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td style="font-size:12px">${esc(c.address)}</td><td>${esc(c.tax_id)}</td><td>${esc(c.branch)}</td><td class="r">${c.credit_days}</td><td>${VAT_LABEL[c.vat_mode]}</td><td>${c.active ? 'ใช้งาน' : 'ปิด'}</td>
-    <td><button class="btn sm" onclick="S.editCust={...CM['${c.id}']};vCust();scrollTo(0,0)">แก้ไข</button></td></tr>`).join('') || '<tr><td colspan="9" class="empty">ยังไม่มีลูกค้า</td></tr>'}
+    <td><button class="btn sm" onclick="S.editCust={...CM['${c.id}']};vCust();$('view').scrollTop=0">แก้ไข</button></td></tr>`).join('') || '<tr><td colspan="9" class="empty">ยังไม่มีลูกค้า</td></tr>'}
   </tbody></table></div></div>`;
   $('cSave').onclick = async () => {
     const row = { code: $('cCode').value.trim() || null, name: $('cName').value.trim(), tax_id: $('cTax').value.trim() || null, branch: $('cBranch').value.trim() || null,
@@ -823,6 +903,17 @@ function printBl(no) {
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && PV) closePreview(); });
 document.addEventListener('focusout', e => { if (e.target.classList?.contains('dt') && e.target.value) { const v = parseBE(e.target.value); if (v) e.target.value = be(v); } });
+vOverview = withCrumb(vOverview, 'overview'); vJobs = withCrumb(vJobs, 'jobs'); vDn = withCrumb(vDn, 'dn');
+vInv = withCrumb(vInv, 'inv'); vBl = withCrumb(vBl, 'bl'); vCust = withCrumb(vCust, 'cust');
+$('qSearch').onkeydown = e => {
+  if (e.key !== 'Enter') return;
+  const q = e.target.value.trim(); if (!q) return;
+  const Q = q.toUpperCase(), D = S.data;
+  if (D.deliveries.find(d => d.dn_no === Q)) return printDn(Q);
+  if (D.invoices.find(i => i.inv_no === Q)) return printInv(Q);
+  if (D.billings.find(b => b.bl_no === Q)) return printBl(Q);
+  S.f.jobQ = q; S.f.jobStatus = ''; S.f.jobCust = ''; S.f.jobMonth = ''; go('jobs');
+};
 start();
 </script>
 </body>
