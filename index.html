@@ -903,6 +903,7 @@ function floorInfo(j) {
 async function showPhoto(path) {
   try { window.open(await DB.photoUrl(path), '_blank'); } catch (e) { toast('เปิดรูปไม่ได้: ' + errMsg(e), true); }
 }
+const unitPriceFmt = v => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 const itemCell = j => `${esc(jobTitle(j))}${j.note ? `<div class="sub">${esc(j.note)}</div>` : ''}`;
 
 function printDn(no) {
@@ -911,7 +912,7 @@ function printDn(no) {
   openPreview('ใบส่งของ ' + no, (o, copy) => {
     const cols = [{ t: 'ลำดับ', e: 'No.', w: '9mm', a: 'center' }, { t: 'รายการ', e: 'Description' }, { t: 'PO ลูกค้า', e: 'Customer PO', w: '26mm' }, { t: 'จำนวน', e: 'Quantity', w: '30mm', a: 'right' }];
     if (o.price) cols.push({ t: 'ราคา/หน่วย', e: 'Unit Price', w: '22mm', a: 'right' }, { t: 'จำนวนเงิน', e: 'Amount', w: '27mm', a: 'right' });
-    const rows = jobs.map(j => { const r = [itemCell(j), esc(j.po_no), `${qtyFmt(j.qty)} ${esc(j.unit || '')}`]; if (o.price) r.push(j.unit_price ? money(j.unit_price) : '', money(j.amount)); return r; });
+    const rows = jobs.map(j => { const r = [itemCell(j), esc(j.po_no), `${qtyFmt(j.qty)} ${esc(j.unit || '')}`]; if (o.price) r.push(j.unit_price ? unitPriceFmt(j.unit_price) : '', money(j.amount)); return r; });
     return buildDoc({
       title: 'ใบส่งของ', eng: 'DELIVERY NOTE', copy: (dn.status === 'ยกเลิก' ? 'ยกเลิก ' : '') + copy, showTax: cust?.vat_mode !== 'NONE', cust,
       info: [['เลขที่', no], ['วันที่', be(dn.doc_date)], ['จำนวนรายการ', jobs.length + ' รายการ']], cols,
@@ -930,14 +931,14 @@ function printInv(no) {
   openPreview('ใบแจ้งหนี้ ' + no, (o, copy) => buildDoc({
     title: 'ใบแจ้งหนี้', eng: 'INVOICE', copy: (inv.status === 'ยกเลิก' ? 'ยกเลิก ' : '') + copy, showTax: !novat, cust,
     info: [['เลขที่', no], ['วันที่', be(inv.doc_date)], ['เครดิต', inv.credit_days + ' วัน'], ['ครบกำหนดชำระ', be(inv.due_date)]],
-    cols: [{ t: 'ลำดับ', e: 'No.', w: '9mm', a: 'center' }, { t: 'รายการ', e: 'Description' }, { t: 'PO ลูกค้า', e: 'Customer PO', w: '24mm' },
-      { t: 'ใบส่งของ', e: 'Delivery Note', w: '27mm' }, { t: 'จำนวน', e: 'Quantity', w: '24mm', a: 'right' }, { t: 'จำนวนเงิน', e: 'Amount', w: '26mm', a: 'right' }],
+    cols: [{ t: 'ลำดับ', e: 'No.', w: '9mm', a: 'center' }, { t: 'รายการ', e: 'Description' }, { t: 'PO ลูกค้า', e: 'Customer PO', w: '22mm' },
+      { t: 'ใบส่งของ', e: 'Delivery Note', w: '24mm' }, { t: 'จำนวน', e: 'Quantity', w: '23mm', a: 'right' }, { t: 'ราคา/หน่วย', e: 'Unit Price', w: '19mm', a: 'right' }, { t: 'จำนวนเงิน', e: 'Amount', w: '25mm', a: 'right' }],
     totals: novat ? [['รวมเงินทั้งสิ้น', money(inv.total), true]]
       : inv.vat_mode === 'IN' ? [['มูลค่าสินค้า/บริการ', money(inv.subtotal)], ['ภาษีมูลค่าเพิ่ม 7%', money(inv.vat)], ['รวมเงินทั้งสิ้น', money(inv.total), true]]
       : [['รวมเป็นเงิน', money(inv.subtotal)], ['ภาษีมูลค่าเพิ่ม 7%', money(inv.vat)], ['รวมเงินทั้งสิ้น', money(inv.total), true]],
     baht: bahtText(inv.total), note: [inv.vat_mode === 'IN' ? 'ราคาสินค้ารวมภาษีมูลค่าเพิ่มแล้ว' : '', esc(inv.note || '')].filter(Boolean).join(' · '),
     signs: [{ t: 'ผู้รับเอกสาร / Received by' }, { t: 'ผู้มีอำนาจลงนาม / Authorized' }]
-  }, jobs.map(j => [itemCell(j), esc(j.po_no), `${j.dn_no || ''}<div class="sub">${be(dnDate[j.dn_no])}</div>`, `${qtyFmt(j.qty)} ${esc(j.unit || '')}`, money(j.amount)])),
+  }, jobs.map(j => [itemCell(j), esc(j.po_no), `${j.dn_no || ''}<div class="sub">${be(dnDate[j.dn_no])}</div>`, `${qtyFmt(j.qty)} ${esc(j.unit || '')}`, j.unit_price ? unitPriceFmt(j.unit_price) : '', money(j.amount)])),
   { copy: { label: 'ต้นฉบับ + สำเนา', v: true } });
 }
 function printBl(no) {
