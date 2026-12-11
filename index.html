@@ -407,7 +407,7 @@ const ICON = {
   app: `<svg viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="12" fill="#7c3aed"/><path d="M20 16h18l8 8v24H20z" fill="#fff"/><path d="M25 30h16M25 36h16M25 42h10" stroke="#7c3aed" stroke-width="3"/></svg>`
 };
 
-const TABS = [['overview', 'หน้าหลัก', 'home'], ['jobs', 'รับงาน / บันทึกงาน', 'jobs'], ['dn', 'ใบส่งของ', 'dn'], ['inv', 'ใบแจ้งหนี้', 'inv'], ['bl', 'ใบวางบิล', 'bl'], ['cust', 'ข้อมูลลูกค้า', 'cust']];
+const TABS = [['overview', 'หน้าหลัก', 'home'], ['jobs', 'รับงาน / บันทึกงาน', 'jobs'], ['dn', 'ใบส่งของ', 'dn'], ['inv', 'ใบแจ้งหนี้', 'inv'], ['bl', 'ใบวางบิล', 'bl'], ['pay', 'รับชำระ / ปิดจ๊อบ', 'paid'], ['cust', 'ข้อมูลลูกค้า', 'cust']];
 function counts() {
   const D = S.data;
   return {
@@ -416,17 +416,19 @@ function counts() {
     dnOpen: D.deliveries.filter(d => d.status !== 'ยกเลิก' && !d.inv_no).length,
     invOpen: D.invoices.filter(i => i.status !== 'ยกเลิก' && !i.bl_no).length,
     unpaid: D.invoices.filter(i => i.status === 'ค้างชำระ').length,
+    waitTax: D.invoices.filter(i => i.status === 'ชำระแล้ว').length,
+    noCert: D.invoices.filter(i => ['ชำระแล้ว', 'ปิดแล้ว'].includes(i.status) && num(i.wht_amount) > 0 && !i.wht_cert).length,
     unpaidAmt: D.invoices.filter(i => i.status === 'ค้างชำระ').reduce((s, i) => s + num(i.total), 0)
   };
 }
 function render() {
-  const c = counts(), badge = { jobs: c.shop, dn: c.wait, inv: c.dnOpen, bl: c.invOpen };
+  const c = counts(), badge = { jobs: c.shop, dn: c.wait, inv: c.dnOpen, bl: c.invOpen, pay: c.waitTax };
   const item = ([k, t, ic]) => `<a class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${ICON[ic]}${t}${badge[k] ? `<span class="bdg">${badge[k]}</span>` : ''}</a>`;
-  $('tabs').innerHTML = item(TABS[0]) + '<div class="grp">เอกสาร</div>' + TABS.slice(1, 5).map(item).join('') + '<div class="grp">ข้อมูลหลัก</div>' + item(TABS[5]);
-  $('mini').innerHTML = `อยู่ในโรงปั๊ม <b>${c.shop}</b> งาน<br>พร้อมส่ง <b>${c.wait}</b> รายการ<br>ใบส่งของรอออกใบแจ้งหนี้ <b>${c.dnOpen}</b><br>ใบแจ้งหนี้รอวางบิล <b>${c.invOpen}</b><br>ค้างชำระ <b>${money(c.unpaidAmt)}</b>`;
+  $('tabs').innerHTML = item(TABS[0]) + '<div class="grp">เอกสาร</div>' + TABS.slice(1, 6).map(item).join('') + '<div class="grp">ข้อมูลหลัก</div>' + item(TABS[6]);
+  $('mini').innerHTML = `อยู่ในโรงปั๊ม <b>${c.shop}</b> งาน<br>พร้อมส่ง <b>${c.wait}</b> รายการ<br>ใบส่งของรอออกใบแจ้งหนี้ <b>${c.dnOpen}</b><br>ใบแจ้งหนี้รอวางบิล <b>${c.invOpen}</b><br>ค้างชำระ <b>${money(c.unpaidAmt)}</b><br>รอใบกำกับ (Autoflight) <b>${c.waitTax}</b> ใบ`;
   $('statusbar').innerHTML = `<span>ผู้ใช้: ${esc(S.user?.email || '')}</span><span>วันที่ ${be(todayISO())}</span><span>ลูกค้า ${S.data.customers.filter(x => x.active).length} ราย</span><span>งานทั้งหมด ${S.data.jobs.length} รายการ</span><span id="liveSt" style="margin-left:auto"></span><span>V-pack Billing</span>`;
   drawStatus();
-  ({ overview: vOverview, jobs: vJobs, dn: vDn, inv: vInv, bl: vBl, cust: vCust })[S.tab]();
+  ({ overview: vOverview, jobs: vJobs, dn: vDn, inv: vInv, bl: vBl, pay: vPay, cust: vCust })[S.tab]();
 }
 function withCrumb(fn, key) {
   return function () { fn(); const t = TABS.find(x => x[0] === key); $('view').insertAdjacentHTML('afterbegin', `<div class="crumb">${ICON[t[2]]}${t[1]}</div>`); };
@@ -436,8 +438,8 @@ const custOptions = (sel, extra = '', counter) => {
   const list = S.data.customers.filter(c => c.active || c.id === sel).sort((a, b) => a.name.localeCompare(b.name, 'th'));
   return extra + list.map(c => { const n = counter ? counter(c.id) : 0; return `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}${n ? ` (${n})` : ''}</option>`; }).join('');
 };
-const ST_LABEL = { 'รอส่ง': 'พร้อมส่ง' };
-const stBadge = s => `<span class="st ${({ 'รอปั๊ม': 'o', 'กำลังปั๊ม': 'v', 'รอส่ง': 'w', 'ส่งแล้ว': 'd', 'ออกใบแจ้งหนี้แล้ว': 'i', 'ยกเลิก': 'x', 'ค้างชำระ': 'u', 'ชำระแล้ว': 'i', 'วางบิลแล้ว': 'p' })[s] || ''}">${esc(ST_LABEL[s] || s)}</span>`;
+const ST_LABEL = { 'รอส่ง': 'พร้อมส่ง', 'ชำระแล้ว': 'รับเงินแล้ว รอใบกำกับ', 'ปิดแล้ว': 'ปิดจ๊อบแล้ว' };
+const stBadge = s => `<span class="st ${({ 'รอปั๊ม': 'o', 'กำลังปั๊ม': 'v', 'รอส่ง': 'w', 'ส่งแล้ว': 'd', 'ออกใบแจ้งหนี้แล้ว': 'i', 'ยกเลิก': 'x', 'ค้างชำระ': 'u', 'ชำระแล้ว': 'o', 'ปิดแล้ว': 'i', 'วางบิลแล้ว': 'p' })[s] || ''}">${esc(ST_LABEL[s] || s)}</span>`;
 const monthOptions = (dates, sel) => { const ks = [...new Set(dates.map(monthKey).filter(Boolean))].sort().reverse(); return `<option value="">ทุกเดือน</option>` + ks.map(k => `<option value="${k}" ${k === sel ? 'selected' : ''}>${monthBE(k)}</option>`).join(''); };
 const dnJobs = dn => S.data.jobs.filter(j => j.dn_no === dn.dn_no).length ? S.data.jobs.filter(j => j.dn_no === dn.dn_no) : S.data.jobs.filter(j => (dn.job_ids || []).includes(j.id));
 const dnAmount = dn => r2(dnJobs(dn).reduce((s, j) => s + num(j.amount), 0));
@@ -466,7 +468,7 @@ function vOverview() {
     ${tile('dn', 'dn', 'ใบส่งของ', 'ออกทุกครั้งที่ส่งงาน', c.wait)}<span class="flow">➜</span>
     ${tile('inv', 'inv', 'ใบแจ้งหนี้', 'รวมใบส่งของสิ้นเดือน', c.dnOpen)}<span class="flow">➜</span>
     ${tile('bl', 'bl', 'ใบวางบิล', 'รวมใบแจ้งหนี้ไปวางบิล', c.invOpen)}<span class="flow">➜</span>
-    ${tile('inv', 'paid', 'รับชำระ', 'บันทึกที่ใบแจ้งหนี้', c.unpaid)}
+    ${tile('pay', 'paid', 'รับชำระ / ปิดจ๊อบ', 'ใส่เลขใบกำกับจาก Autoflight', c.waitTax)}
     <span style="width:24px"></span>
     ${tile('cust', 'cust', 'ข้อมูลลูกค้า', 'ที่อยู่ · เครดิต · VAT', 0)}
   </div>
@@ -691,15 +693,15 @@ function vInv() {
     <div class="row" style="margin-bottom:6px">
       <div class="f"><label>ลูกค้า</label><select id="fiCust" style="width:200px">${custOptions(f.invCust, '<option value="">ทุกลูกค้า</option>')}</select></div>
       <div class="f"><label>เดือน</label><select id="fiMon">${monthOptions(D.invoices.map(i => i.doc_date), f.invMonth)}</select></div>
-      <div class="f"><label>สถานะ</label><select id="fiSt">${[['', 'ทั้งหมด'], ['nobl', 'ยังไม่วางบิล'], ['ค้างชำระ', 'ค้างชำระ'], ['ชำระแล้ว', 'ชำระแล้ว'], ['ยกเลิก', 'ยกเลิก']].map(([v, t]) => `<option value="${v}" ${f.invStatus === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="f"><label>สถานะ</label><select id="fiSt">${[['', 'ทั้งหมด'], ['nobl', 'ยังไม่วางบิล'], ['ค้างชำระ', 'ค้างชำระ'], ['ชำระแล้ว', 'รับเงินแล้ว รอใบกำกับ'], ['ปิดแล้ว', 'ปิดจ๊อบแล้ว'], ['ยกเลิก', 'ยกเลิก']].map(([v, t]) => `<option value="${v}" ${f.invStatus === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     </div>
     <div class="tw"><table class="t"><thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th class="r">ยอดรวม</th><th>ครบกำหนด</th><th>สถานะ</th><th>ใบวางบิล</th><th></th></tr></thead><tbody>
     ${list.map(i => `<tr><td class="nw"><b>${i.inv_no}</b></td><td class="nw">${be(i.doc_date)}</td><td class="cn">${esc(custName(i.customer_id))}</td><td class="r">${money(i.total)}</td>
       <td class="nw" style="${i.status === 'ค้างชำระ' && i.due_date < todayISO() ? 'color:var(--r);font-weight:bold' : ''}">${be(i.due_date)}</td>
-      <td>${stBadge(i.status)}${i.paid_date ? `<div class="mu" style="font-size:11px">${be(i.paid_date)} ${esc(i.paid_note || '')}</div>` : ''}</td><td class="nw">${i.bl_no || ''}</td>
+      <td>${stBadge(i.status)}${i.paid_date ? `<div class="mu" style="font-size:11px">รับ ${be(i.paid_date)} ${money(i.paid_amount ?? i.total)}${num(i.wht_amount) ? ' · หัก ' + money(i.wht_amount) : ''}${i.tax_doc_no ? ' · ' + esc(i.tax_doc_no) : ''}</div>` : ''}</td><td class="nw">${i.bl_no || ''}</td>
       <td class="nw"><button class="btn sm" onclick="printInv('${i.inv_no}')">พิมพ์</button>
-      ${i.status === 'ค้างชำระ' ? `<button class="btn sm ok" onclick="markPaid('${i.inv_no}')">รับชำระ</button>` : ''}
-      ${i.status === 'ชำระแล้ว' ? `<button class="btn sm" onclick="unPaid('${i.inv_no}')">ยกเลิกรับชำระ</button>` : ''}
+      ${i.status === 'ค้างชำระ' ? `<button class="btn sm ok" onclick="payDialog(['${i.inv_no}'])">รับชำระ</button>` : ''}
+      ${i.status === 'ชำระแล้ว' ? `<button class="btn sm ok" onclick="taxDocDialog(['${i.inv_no}'])">ใส่เลขใบกำกับ</button>` : ''}
       ${i.status === 'ค้างชำระ' && !i.bl_no ? `<button class="btn sm dg" onclick="cancelDoc('cancel_invoice','p_inv','${i.inv_no}','ใบแจ้งหนี้')">ยกเลิก</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">ยังไม่มีใบแจ้งหนี้</td></tr>'}
     </tbody></table></div>
   </div></div>`;
@@ -727,6 +729,12 @@ function calcVat(sum, mode) {
   if (mode === 'IN') { const vat = r2(sum * 7 / 107); return { sub: r2(sum - vat), vat, total: sum }; }
   return { sub: sum, vat: 0, total: sum };
 }
+function openModal(title, body, okText = 'บันทึก') {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="max-width:640px"><h3>${title}</h3>${body}<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-x>ยกเลิก</button><button class="btn pri" data-ok>${okText}</button></div></div>`;
+  document.body.appendChild(m); m.querySelector('[data-x]').onclick = () => m.remove();
+  return m;
+}
 function modal(title, body, okText = 'บันทึก') {
   return new Promise(res => {
     const m = document.createElement('div'); m.className = 'modal';
@@ -737,17 +745,132 @@ function modal(title, body, okText = 'บันทึก') {
     const first = m.querySelector('input'); if (first) first.focus();
   });
 }
-async function markPaid(no) {
-  const inv = S.data.invoices.find(i => i.inv_no === no);
-  for (;;) {
-    const m = await modal('บันทึกรับชำระ ' + no, `<div class="mu" style="margin-bottom:6px">${esc(custName(inv.customer_id))} · ${money(inv.total)} บาท</div>
-      <div class="row"><div class="f"><label>วันที่รับชำระ</label>${dateInput('pdDate', todayISO())}</div><div class="f"><label>หมายเหตุ (เช็คเลขที่/โอน)</label><input id="pdNote" style="width:200px"></div></div>`);
-    if (!m) return;
-    try { const d = readDate('pdDate', 'วันที่รับชำระ'); const note = $('pdNote').value.trim(); m.remove(); await run(() => DB.rpc('set_invoice_paid', { p_inv: no, p_paid: true, p_date: d, p_note: note }), 'บันทึกรับชำระแล้ว'); return; }
-    catch (e) { m.remove(); if (!e._shown) toast(errMsg(e), true); }
-  }
+/* ---------- รับชำระ / ปิดจ๊อบ ---------- */
+const PAY_METHODS = ['โอน', 'เช็ค', 'เงินสด'];
+function vPay() {
+  const D = S.data, f = S.f, sel = S.sel;
+  sel.pay ||= new Set(); sel.tax ||= new Set();
+  const byCust = arr => f.payCust ? arr.filter(i => i.customer_id === f.payCust) : arr;
+  const unpaid = byCust(D.invoices.filter(i => i.status === 'ค้างชำระ')).sort((a, b) => custName(a.customer_id).localeCompare(custName(b.customer_id), 'th') || a.inv_no.localeCompare(b.inv_no));
+  const waitTax = byCust(D.invoices.filter(i => i.status === 'ชำระแล้ว')).sort((a, b) => a.paid_date.localeCompare(b.paid_date) || a.inv_no.localeCompare(b.inv_no));
+  const noCert = byCust(D.invoices.filter(i => ['ชำระแล้ว', 'ปิดแล้ว'].includes(i.status) && num(i.wht_amount) > 0 && !i.wht_cert)).sort((a, b) => a.paid_date.localeCompare(b.paid_date));
+  const closed = byCust(D.invoices.filter(i => i.status === 'ปิดแล้ว' && (!f.payMonth || monthKey(i.tax_doc_date || i.paid_date) === f.payMonth))).sort((a, b) => String(b.tax_doc_date).localeCompare(String(a.tax_doc_date)) || b.inv_no.localeCompare(a.inv_no));
+  [...sel.pay].forEach(n => { if (!unpaid.find(i => i.inv_no === n)) sel.pay.delete(n); });
+  [...sel.tax].forEach(n => { if (!waitTax.find(i => i.inv_no === n)) sel.tax.delete(n); });
+  const sum = (arr, k) => arr.reduce((t, i) => t + num(i[k]), 0);
+  const blOf = n => D.billings.find(b => b.status !== 'ยกเลิก' && (b.inv_nos || []).includes(n));
+  $('view').innerHTML = `
+  <div class="card nohead"><div class="row">
+    <div class="f"><label>ลูกค้า</label><select id="pyCust" style="width:260px">${custOptions(f.payCust, '<option value="">ทุกลูกค้า</option>')}</select></div>
+    <span class="mu" style="margin-left:12px">ขั้นตอน: <b>รับชำระ</b> (คนรับเงิน) → ฝ่ายบัญชีออกใบกำกับ/ใบเสร็จใน Autoflight → <b>ใส่เลขที่ใบกำกับ</b> = ปิดจ๊อบ</span>
+  </div></div>
+  <div class="card"><h3>① ค้างชำระ — ${unpaid.length} ใบ · ${money(sum(unpaid, 'total'))} บาท</h3>
+    ${unpaid.length ? `<div class="tw" style="max-height:300px"><table class="t"><thead><tr><th><input type="checkbox" id="pyAll"></th><th>ใบแจ้งหนี้</th><th>ลูกค้า</th><th>วันที่</th><th>ครบกำหนด</th><th>ใบวางบิล</th><th class="r">ก่อน VAT</th><th class="r">ยอดรวม</th><th></th></tr></thead><tbody>
+    ${unpaid.map(i => `<tr><td><input type="checkbox" class="pyChk" value="${i.inv_no}" ${sel.pay.has(i.inv_no) ? 'checked' : ''}></td><td class="nw"><span class="lnk" onclick="printInv('${i.inv_no}')">${i.inv_no}</span></td><td class="cn">${esc(custName(i.customer_id))}</td>
+      <td class="nw">${be(i.doc_date)}</td><td class="nw" style="${i.due_date < todayISO() ? 'color:var(--r);font-weight:bold' : ''}">${be(i.due_date)}</td><td class="nw">${(blOf(i.inv_no) || {}).bl_no || '<span class="mu">ยังไม่วางบิล</span>'}</td>
+      <td class="r">${money(i.subtotal)}</td><td class="r">${money(i.total)}</td><td><button class="btn sm ok" onclick="payDialog(['${i.inv_no}'])">รับชำระ</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="row" style="margin-top:6px;justify-content:flex-end"><button class="btn pri" id="pyGo" ${sel.pay.size ? '' : 'disabled'}>รับชำระที่เลือก (${sel.pay.size} ใบ)</button></div>` : '<div class="empty">ไม่มีใบค้างชำระ</div>'}
+  </div>
+  <div class="card"><h3>② รับเงินแล้ว รอฝ่ายบัญชีออกใบกำกับภาษี/ใบเสร็จ (Autoflight) — ${waitTax.length} ใบ</h3>
+    ${waitTax.length ? `<div class="tw" style="max-height:300px"><table class="t"><thead><tr><th><input type="checkbox" id="txAll"></th><th>ใบแจ้งหนี้</th><th>ลูกค้า</th><th>VAT</th><th>รับเงิน</th><th>วิธี / อ้างอิง</th><th class="r">ยอดรวม</th><th class="r">หัก ณ ที่จ่าย</th><th class="r">รับจริง</th><th></th></tr></thead><tbody>
+    ${waitTax.map(i => `<tr><td><input type="checkbox" class="txChk" value="${i.inv_no}" ${sel.tax.has(i.inv_no) ? 'checked' : ''}></td><td class="nw"><span class="lnk" onclick="printInv('${i.inv_no}')">${i.inv_no}</span></td><td class="cn">${esc(custName(i.customer_id))}</td>
+      <td class="nw">${i.vat_mode === 'NONE' ? 'ใบเสร็จ' : 'ใบกำกับ+ใบเสร็จ'}</td><td class="nw">${be(i.paid_date)}</td><td>${esc(i.pay_method || '')} ${esc(i.pay_ref || '')}</td>
+      <td class="r">${money(i.total)}</td><td class="r">${num(i.wht_amount) ? money(i.wht_amount) + ` <span class="mu">(${+i.wht_rate || '-'}%)</span>` : '-'}</td><td class="r"><b>${money(i.paid_amount)}</b></td>
+      <td class="nw"><button class="btn sm ok" onclick="taxDocDialog(['${i.inv_no}'])">ใส่เลขใบกำกับ</button> <button class="btn sm dg" onclick="unpay('${i.inv_no}')">ยกเลิกรับชำระ</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="row" style="margin-top:6px;justify-content:flex-end"><button class="btn pri" id="txGo" ${sel.tax.size ? '' : 'disabled'}>ใส่เลขใบกำกับให้ที่เลือก (${sel.tax.size} ใบ)</button></div>` : '<div class="empty">ไม่มีรายการรอออกใบกำกับ</div>'}
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>③ ยังไม่ได้หนังสือรับรองการหักภาษี (50 ทวิ) — ${noCert.length} ใบ · ${money(sum(noCert, 'wht_amount'))}</h3>
+      ${noCert.length ? `<table class="t"><thead><tr><th>ใบแจ้งหนี้</th><th>ลูกค้า</th><th>รับเงิน</th><th class="r">ยอดหัก</th><th></th></tr></thead><tbody>
+      ${noCert.map(i => `<tr><td class="nw">${i.inv_no}</td><td class="cn">${esc(custName(i.customer_id))}</td><td class="nw">${be(i.paid_date)}</td><td class="r">${money(i.wht_amount)}</td><td><button class="btn sm" onclick="setCert('${i.inv_no}', true)">✓ ได้รับแล้ว</button></td></tr>`).join('')}
+      </tbody></table>` : '<div class="empty">ครบแล้ว</div>'}
+    </div>
+    <div class="card"><h3>④ ปิดจ๊อบแล้ว</h3>
+      <div class="row" style="margin-bottom:6px"><div class="f"><label>เดือน (วันที่ใบกำกับ)</label><select id="pyMon">${monthOptions(D.invoices.filter(i => i.status === 'ปิดแล้ว').map(i => i.tax_doc_date || i.paid_date), f.payMonth)}</select></div>
+        <span class="mu" style="margin-left:auto">${closed.length} ใบ · รับจริง ${money(sum(closed, 'paid_amount'))}</span></div>
+      ${closed.length ? `<div class="tw" style="max-height:320px"><table class="t"><thead><tr><th>ใบแจ้งหนี้</th><th>ลูกค้า</th><th>เลขใบกำกับ/ใบเสร็จ</th><th>วันที่</th><th class="r">รับจริง</th><th></th></tr></thead><tbody>
+      ${closed.map(i => `<tr><td class="nw">${i.inv_no}</td><td class="cn">${esc(custName(i.customer_id))}</td><td class="nw"><b>${esc(i.tax_doc_no)}</b></td><td class="nw">${be(i.tax_doc_date)}</td><td class="r">${money(i.paid_amount)}</td>
+        <td class="nw"><button class="btn sm" onclick="taxDocDialog(['${i.inv_no}'])">แก้</button>${num(i.wht_amount) && i.wht_cert ? ' <span class="mu" title="ได้ 50 ทวิ แล้ว">50ทวิ✓</span>' : ''}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">ยังไม่มี</div>'}
+    </div>
+  </div>`;
+  $('pyCust').onchange = e => { f.payCust = e.target.value; vPay(); };
+  if ($('pyMon')) $('pyMon').onchange = e => { f.payMonth = e.target.value; vPay(); };
+  document.querySelectorAll('.pyChk').forEach(c => c.onchange = () => { c.checked ? sel.pay.add(c.value) : sel.pay.delete(c.value); vPay(); });
+  document.querySelectorAll('.txChk').forEach(c => c.onchange = () => { c.checked ? sel.tax.add(c.value) : sel.tax.delete(c.value); vPay(); });
+  if ($('pyAll')) $('pyAll').onchange = e => { sel.pay = e.target.checked ? new Set(unpaid.map(i => i.inv_no)) : new Set(); vPay(); };
+  if ($('txAll')) $('txAll').onchange = e => { sel.tax = e.target.checked ? new Set(waitTax.map(i => i.inv_no)) : new Set(); vPay(); };
+  if ($('pyGo')) $('pyGo').onclick = () => payDialog([...sel.pay]);
+  if ($('txGo')) $('txGo').onclick = () => taxDocDialog([...sel.tax]);
 }
-async function unPaid(no) { if (!confirm('ยกเลิกการรับชำระของ ' + no + ' ?')) return; await run(() => DB.rpc('set_invoice_paid', { p_inv: no, p_paid: false, p_date: null, p_note: null }), 'ยกเลิกรับชำระแล้ว').catch(() => {}); }
+async function payDialog(nos) {
+  const invs = nos.map(n => S.data.invoices.find(i => i.inv_no === n)).filter(Boolean);
+  if (!invs.length) return;
+  if (new Set(invs.map(i => i.customer_id)).size > 1) return toast('เลือกได้เฉพาะใบแจ้งหนี้ของลูกค้ารายเดียวกัน', true);
+  const sub = r2(invs.reduce((t, i) => t + num(i.subtotal), 0)), tot = r2(invs.reduce((t, i) => t + num(i.total), 0));
+  const single = invs.length === 1;
+  const m = openModal('💰 บันทึกรับชำระ', `<div style="margin-bottom:8px"><b>${esc(custName(invs[0].customer_id))}</b><br><span class="mu">${invs.map(i => i.inv_no).join(', ')}</span></div>
+    <table class="t" style="margin-bottom:8px;width:auto"><tr><td>ยอดก่อน VAT</td><td class="r">${money(sub)}</td></tr><tr><td>ยอดรวมตามใบแจ้งหนี้</td><td class="r"><b>${money(tot)}</b></td></tr></table>
+    <div class="row">
+      <div class="f"><label>วันที่รับเงิน</label>${dateInput('pdDate', todayISO())}</div>
+      <div class="f"><label>วิธีชำระ</label><select id="pdMethod">${PAY_METHODS.map(x => `<option>${x}</option>`).join('')}</select></div>
+      <div class="f"><label>เลขที่เช็ค / ธนาคาร / อ้างอิง</label><input id="pdRef" style="width:180px"></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div class="f"><label>หัก ณ ที่จ่าย</label><select id="pdWht"><option value="0">ไม่หัก</option><option value="1">1%</option><option value="2">2%</option><option value="3">3% (รับจ้างทำของ)</option></select></div>
+      ${single ? `<div class="f"><label>ยอดหัก (แก้ได้)</label><input id="pdWhtAmt" class="r" style="width:100px"></div>` : ''}
+      <div class="f"><label>ยอดที่ได้รับจริง (ไว้เทียบ)</label><input id="pdGot" class="r" style="width:120px" placeholder="ไม่ใส่ก็ได้"></div>
+    </div>
+    <div id="pdCalc" style="margin-top:8px"></div>
+    <div class="f" style="margin-top:6px"><label>หมายเหตุ</label><input id="pdNote" style="width:100%"></div>`, 'บันทึกรับชำระ');
+  if (!m) return;
+  const calc = () => {
+    const rate = num($('pdWht').value);
+    let wht = r2(invs.reduce((t, i) => t + r2(num(i.subtotal) * rate / 100), 0));
+    if (single && $('pdWhtAmt').value.trim() !== '' && $('pdWhtAmt').dataset.touched) wht = r2(num($('pdWhtAmt').value));
+    else if (single) $('pdWhtAmt').value = rate ? money(wht) : '';
+    const net = r2(tot - wht), got = $('pdGot').value.trim() === '' ? null : r2(num($('pdGot').value));
+    $('pdCalc').innerHTML = `ยอดหัก ณ ที่จ่าย <b>${money(wht)}</b> · ยอดที่ควรได้รับ <b style="color:var(--p)">${money(net)}</b>` +
+      (got === null ? '' : Math.abs(got - net) < 0.005 ? ' · <span style="color:var(--g)">✔ ตรง</span>' : ` · <span style="color:var(--r)">⚠ ต่างกัน ${money(got - net)}</span>`) +
+      (wht ? '<div class="mu" style="font-size:12px">อย่าลืมขอหนังสือรับรองการหักภาษี (50 ทวิ) จากลูกค้า</div>' : '');
+    return wht;
+  };
+  $('pdWht').onchange = () => { if (single) delete $('pdWhtAmt').dataset.touched; calc(); };
+  if (single) $('pdWhtAmt').oninput = e => { e.target.dataset.touched = 1; calc(); };
+  $('pdGot').oninput = calc; calc();
+  m.querySelector('[data-ok]').onclick = async () => {
+    try {
+      const d = readDate('pdDate', 'วันที่รับเงิน'), rate = num($('pdWht').value);
+      const override = single && $('pdWhtAmt').dataset.touched && $('pdWhtAmt').value.trim() !== '' ? r2(num($('pdWhtAmt').value)) : null;
+      const args = { p_inv_nos: nos, p_date: d, p_method: $('pdMethod').value, p_ref: $('pdRef').value.trim(), p_wht_rate: rate, p_wht_override: override, p_note: $('pdNote').value.trim() };
+      m.remove();
+      await run(() => DB.rpc('pay_invoices', args), 'บันทึกรับชำระแล้ว — รอฝ่ายบัญชีออกใบกำกับ/ใบเสร็จ');
+      S.sel.pay = new Set();
+    } catch (e) { if (!e._shown) toast(errMsg(e), true); }
+  };
+}
+async function taxDocDialog(nos) {
+  const invs = nos.map(n => S.data.invoices.find(i => i.inv_no === n)).filter(Boolean);
+  if (!invs.length) return;
+  const cur = invs[0].tax_doc_no || '', novat = invs.every(i => i.vat_mode === 'NONE');
+  const m = openModal('🧾 เลขที่' + (novat ? 'ใบเสร็จรับเงิน' : 'ใบกำกับภาษี/ใบเสร็จ') + ' จาก Autoflight', `<div class="mu" style="margin-bottom:8px">${esc(custName(invs[0].customer_id))} · ${invs.map(i => i.inv_no).join(', ')}<br>รับจริง ${money(invs.reduce((t, i) => t + num(i.paid_amount), 0))} บาท</div>
+    <div class="row"><div class="f"><label>เลขที่เอกสาร</label><input id="tdNo" value="${esc(cur)}" style="width:170px"></div>
+    <div class="f"><label>วันที่เอกสาร</label>${dateInput('tdDate', invs[0].tax_doc_date || invs[0].paid_date)}</div></div>
+    ${cur ? '<div class="mu" style="font-size:12px;margin-top:6px">ลบเลขให้ว่างแล้วกดบันทึก = ยกเลิกการปิดจ๊อบ</div>' : ''}`, 'บันทึก / ปิดจ๊อบ');
+  if (!m) return;
+  m.querySelector('[data-ok]').onclick = async () => {
+    try {
+      const no = $('tdNo').value.trim(), d = no ? readDate('tdDate', 'วันที่เอกสาร') : null;
+      m.remove();
+      await run(() => DB.rpc('set_tax_doc', { p_inv_nos: nos, p_doc_no: no, p_doc_date: d }), no ? 'ปิดจ๊อบแล้ว ✓' : 'ยกเลิกการปิดจ๊อบแล้ว');
+      S.sel.tax = new Set();
+    } catch (e) { if (!e._shown) toast(errMsg(e), true); }
+  };
+}
+async function unpay(no) { if (!confirm('ยกเลิกการรับชำระของ ' + no + ' ?')) return; await run(() => DB.rpc('unpay_invoice', { p_inv: no }), 'ยกเลิกรับชำระแล้ว').catch(() => {}); }
+async function setCert(no, v) { await run(() => DB.rpc('set_wht_cert', { p_inv: no, p_received: v }), 'บันทึกแล้ว').catch(() => {}); }
 
 /* ---------- ใบวางบิล ---------- */
 function vBl() {
@@ -784,7 +907,7 @@ function vBl() {
     </div>
     <div class="tw"><table class="t"><thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th>ใบแจ้งหนี้</th><th class="r">ยอดรวม</th><th>นัดชำระ</th><th>สถานะ</th><th></th></tr></thead><tbody>
     ${list.map(b => `<tr><td class="nw"><b>${b.bl_no}</b></td><td class="nw">${be(b.doc_date)}</td><td class="cn">${esc(custName(b.customer_id))}</td><td style="font-size:11.5px">${(b.inv_nos || []).join(', ')}</td><td class="r">${money(b.total)}</td><td class="nw">${be(b.appoint_date)}</td><td>${stBadge(b.status)}</td>
-      <td class="nw"><button class="btn sm" onclick="printBl('${b.bl_no}')">พิมพ์</button>
+      <td class="nw"><button class="btn sm" onclick="printBl('${b.bl_no}')">พิมพ์</button>${b.status !== 'ยกเลิก' && (b.inv_nos || []).some(n => (S.data.invoices.find(i => i.inv_no === n) || {}).status === 'ค้างชำระ') ? `<button class="btn sm ok" onclick="payDialog(${esc(JSON.stringify((b.inv_nos || []).filter(n => (S.data.invoices.find(i => i.inv_no === n) || {}).status === 'ค้างชำระ')))})">รับชำระทั้งใบ</button>` : ''}
       ${b.status !== 'ยกเลิก' ? `<button class="btn sm dg" onclick="cancelDoc('cancel_billing','p_bl','${b.bl_no}','ใบวางบิล')">ยกเลิก</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">ยังไม่มีใบวางบิล</td></tr>'}
     </tbody></table></div>
   </div></div>`;
@@ -959,7 +1082,7 @@ function printBl(no) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && PV) closePreview(); });
 document.addEventListener('focusout', e => { if (e.target.classList?.contains('dt') && e.target.value) { const v = parseBE(e.target.value); if (v) e.target.value = be(v); } });
 vOverview = withCrumb(vOverview, 'overview'); vJobs = withCrumb(vJobs, 'jobs'); vDn = withCrumb(vDn, 'dn');
-vInv = withCrumb(vInv, 'inv'); vBl = withCrumb(vBl, 'bl'); vCust = withCrumb(vCust, 'cust');
+vInv = withCrumb(vInv, 'inv'); vBl = withCrumb(vBl, 'bl'); vPay = withCrumb(vPay, 'pay'); vCust = withCrumb(vCust, 'cust');
 $('qSearch').onkeydown = e => {
   if (e.key !== 'Enter') return;
   const q = e.target.value.trim(); if (!q) return;
