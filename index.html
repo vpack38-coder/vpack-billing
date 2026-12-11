@@ -257,7 +257,8 @@ const DB = window.DB_OVERRIDE || {
   },
   async remove(table, id) { const { error } = await sb.from(table).delete().eq('id', id); if (error) throw error; },
   async rpc(fn, args) { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; },
-  subscribe(cb) { sb.channel('jobs-live').on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, p => cb(p.eventType, p.new, p.old)).subscribe(); },
+  subscribe(cb, onStatus) { sb.channel('jobs-live').on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, p => cb(p.eventType, p.new, p.old)).subscribe((st, err) => { console.log('realtime', st, err || ''); onStatus && onStatus(st); }); },
+  async changedJobs(since) { const { data, error } = await sb.from('jobs').select('id,status,updated_at,finished_at,source,customer_id,job_type,description,qty_received,qty_good,qty_waste,unit').gt('updated_at', since).order('updated_at'); if (error) throw error; return data; },
   async photoUrl(path) { const { data, error } = await sb.storage.from('job-photos').createSignedUrl(path, 600); if (error) throw error; return data.signedUrl; }
 };
 
@@ -349,7 +350,8 @@ async function doLogin() {
 async function enter(u) {
   S.user = u; $('login').style.display = 'none'; $('app').style.display = 'grid';
   $('who').textContent = '👤 ' + u.email; $('appIco').innerHTML = ICON.app.replace('<svg', '<svg class="appico"'); $('brandLogo').innerHTML = LOGO;
-  try { DB.subscribe(onLive); } catch (e) { console.warn(e); }
+  try { DB.subscribe(onLive, st => { S.live = st; drawStatus(); }); } catch (e) { console.warn(e); }
+  setInterval(pollJobs, 20000);
   await reload();
 }
 async function reload(quiet) {
@@ -360,9 +362,24 @@ async function reload(quiet) {
   } catch (e) { if (!quiet) toast('โหลดข้อมูลไม่สำเร็จ: ' + errMsg(e), true); else throw e; }
 }
 let liveT = null;
+// ตรวจงานใหม่ทุก 20 วินาที (สำรองกรณีแจ้งเตือนสดใช้ไม่ได้)
+async function pollJobs() {
+  if (document.visibilityState !== 'visible' || !DB.changedJobs) return;
+  const since = S.data.jobs.reduce((m, j) => j.updated_at > m ? j.updated_at : m, '1970-01-01T00:00:00Z');
+  try {
+    const ch = await DB.changedJobs(since); if (!ch.length) return;
+    const old = Object.fromEntries(S.data.jobs.map(j => [j.id, j]));
+    let alerted = false;
+    ch.forEach(n => { const o = old[n.id]; if (!o) { if (n.source === 'floor') { notifyNew(n); alerted = true; } } else if (n.status === 'รอส่ง' && o.status !== 'รอส่ง' && n.finished_at) { notifyDone(n); alerted = true; } });
+    if (!document.querySelector('.modal') && $('pv').style.display !== 'block') await reload(true);
+  } catch (e) { console.warn('poll', e); }
+}
+function notifyNew(n) { beep(); toast('📥 โรงปั๊มรับงานใหม่: ' + custName(n.customer_id) + ' — ' + jobTitle(n) + ' ' + qtyFmt(n.qty_received) + ' ' + (n.unit || '')); }
+function notifyDone(n) { beep(); toast('✅ ปั๊มเสร็จ: ' + custName(n.customer_id) + ' — ' + jobTitle(n) + ' ดี ' + qtyFmt(n.qty_good) + ' เสีย ' + qtyFmt(n.qty_waste || 0)); }
+function drawStatus() { const el = $('liveSt'); if (el) el.innerHTML = S.live === 'SUBSCRIBED' ? '🟢 แจ้งเตือนสด' : '🟡 ตรวจงานใหม่ทุก 20 วินาที'; }
 function onLive(type, n, o) {
-  if (type === 'INSERT' && n && n.source === 'floor') { beep(); toast('📥 โรงปั๊มรับงานใหม่: ' + custName(n.customer_id) + ' — ' + jobTitle(n) + ' ' + qtyFmt(n.qty_received) + ' ' + (n.unit || '')); }
-  if (type === 'UPDATE' && n && o && n.status === 'รอส่ง' && n.finished_at && (!o.finished_at || o.status !== 'รอส่ง')) { beep(); toast('✅ ปั๊มเสร็จ: ' + custName(n.customer_id) + ' — ' + jobTitle(n) + ' ดี ' + qtyFmt(n.qty_good) + ' เสีย ' + qtyFmt(n.qty_waste || 0)); }
+  if (type === 'INSERT' && n && n.source === 'floor' && !S.data.jobs.find(j => j.id === n.id)) notifyNew(n);
+  if (type === 'UPDATE' && n && n.status === 'รอส่ง' && n.finished_at && (S.data.jobs.find(j => j.id === n.id) || {}).status !== 'รอส่ง') notifyDone(n);
   clearTimeout(liveT); liveT = setTimeout(() => { if (!document.querySelector('.modal') && $('pv').style.display !== 'block') reload(true).catch(() => {}); }, 800);
 }
 function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .4); o.start(); o.stop(a.currentTime + .4); } catch (e) {} }
@@ -407,7 +424,8 @@ function render() {
   const item = ([k, t, ic]) => `<a class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${ICON[ic]}${t}${badge[k] ? `<span class="bdg">${badge[k]}</span>` : ''}</a>`;
   $('tabs').innerHTML = item(TABS[0]) + '<div class="grp">เอกสาร</div>' + TABS.slice(1, 5).map(item).join('') + '<div class="grp">ข้อมูลหลัก</div>' + item(TABS[5]);
   $('mini').innerHTML = `อยู่ในโรงปั๊ม <b>${c.shop}</b> งาน<br>พร้อมส่ง <b>${c.wait}</b> รายการ<br>ใบส่งของรอออกใบแจ้งหนี้ <b>${c.dnOpen}</b><br>ใบแจ้งหนี้รอวางบิล <b>${c.invOpen}</b><br>ค้างชำระ <b>${money(c.unpaidAmt)}</b>`;
-  $('statusbar').innerHTML = `<span>ผู้ใช้: ${esc(S.user?.email || '')}</span><span>วันที่ ${be(todayISO())}</span><span>ลูกค้า ${S.data.customers.filter(x => x.active).length} ราย</span><span>งานทั้งหมด ${S.data.jobs.length} รายการ</span><span style="margin-left:auto">V-pack Billing</span>`;
+  $('statusbar').innerHTML = `<span>ผู้ใช้: ${esc(S.user?.email || '')}</span><span>วันที่ ${be(todayISO())}</span><span>ลูกค้า ${S.data.customers.filter(x => x.active).length} ราย</span><span>งานทั้งหมด ${S.data.jobs.length} รายการ</span><span id="liveSt" style="margin-left:auto"></span><span>V-pack Billing</span>`;
+  drawStatus();
   ({ overview: vOverview, jobs: vJobs, dn: vDn, inv: vInv, bl: vBl, cust: vCust })[S.tab]();
 }
 function withCrumb(fn, key) {
