@@ -164,16 +164,17 @@ $('lgBtn').onclick = async () => {
 async function enter() {
   $('login').style.display = 'none'; $('app').style.display = 'block';
   S.worker = store.get('vb_worker');
+  await loadDraft();
   await reload();
   if (!S.worker) pickWorker();
 }
-async function reload() {
-  try { S.data = await DB.load(); render(); }
+async function reload(keepForm) {
+  try { S.data = await DB.load(); if (keepForm && S.tab === 'recv') renderNav(); else render(); }
   catch (e) { toast('โหลดข้อมูลไม่สำเร็จ: ' + e.message, true); }
 }
-$('refBtn').onclick = () => reload().then(() => toast('อัปเดตแล้ว'));
+$('refBtn').onclick = () => reload(true).then(() => toast('อัปเดตแล้ว'));
 $('whoBtn').onclick = () => pickWorker();
-setInterval(() => { if (document.visibilityState === 'visible' && !document.querySelector('.sheet')) reload(); }, 60000);
+setInterval(() => { if (document.visibilityState === 'visible' && !document.querySelector('.sheet')) reload(true); }, 60000);
 
 function sheet(html) {
   const m = document.createElement('div'); m.className = 'sheet';
@@ -189,13 +190,13 @@ function pickWorker() {
 }
 
 /* ---------- render ---------- */
-function render() {
+function render() { renderNav(); ({ recv: vRecv, pend: vPend, done: vDone })[S.tab](); }
+function renderNav() {
   $('whoBtn').textContent = '👷 ' + (S.worker ? S.worker.split(' ')[0] : 'เลือกชื่อ');
   const J = S.data.jobs;
   const pend = J.filter(j => j.status === 'รอปั๊ม' || j.status === 'กำลังปั๊ม').length;
   $('nav').innerHTML = [['recv', '➕', 'รับงานเข้า', 0], ['pend', '🔧', 'งานค้าง', pend], ['done', '✅', 'ปั๊มเสร็จแล้ว', 0]]
     .map(([k, i, t, b]) => `<a class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')"><span class="i">${i}</span>${t}${b ? `<span class="b">${b}</span>` : ''}</a>`).join('');
-  ({ recv: vRecv, pend: vPend, done: vDone })[S.tab]();
 }
 function go(t) { S.tab = t; render(); window.scrollTo(0, 0); }
 
@@ -204,6 +205,8 @@ function vRecv() {
   const f = S.f;
   const custs = S.data.customers.filter(c => c.active);
   $('view').innerHTML = `<div class="card"><h2>📥 รับงานเข้า</h2>
+    <label class="l">ถ่ายรูปใบส่งงานของลูกค้าไว้ก่อน (ไม่บังคับ)</label>
+    <div class="photo"><img id="rImg" style="display:${f.photo ? 'block' : 'none'}"><label class="btn w" style="text-align:center;margin:0">📷 ${f.photo ? 'ถ่ายใหม่' : 'ถ่ายรูป'}<input id="rFile" type="file" accept="image/*" capture="environment" style="display:none"></label></div>
     <label class="l">ลูกค้า *</label>
     <select id="rCust"><option value="">-- เลือกลูกค้า --</option>${custs.map(c => `<option value="${c.id}" ${f.cust === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="__new" ${f.cust === '__new' ? 'selected' : ''}>➕ ลูกค้าใหม่ (ไม่มีในรายชื่อ)</option></select>
     <div id="newCustBox" style="display:${f.cust === '__new' ? 'block' : 'none'}"><label class="l">ชื่อลูกค้าใหม่</label><input id="rNewCust" placeholder="ชื่อบริษัท / ร้าน"></div>
@@ -220,26 +223,41 @@ function vRecv() {
     <label class="l">จำนวนที่รับมา *</label>
     <div class="row2"><input id="rQty" inputmode="decimal" placeholder="0" class="big"><div class="pills" id="rUnit">${UNITS.map(u => `<span class="pill ${f.unit === u ? 'on' : ''}" data-v="${u}">${u}</span>`).join('')}</div></div>
     <label class="l">ลูกค้าต้องการวันไหน (ถ้ามี) <b id="rDueBE" style="color:var(--p)"></b></label><input id="rDue" type="date">
-    <label class="l">รูปใบส่งงานของลูกค้า</label>
-    <div class="photo"><img id="rImg" style="display:${f.photo ? 'block' : 'none'}"><label class="btn w" style="text-align:center;margin:0">📷 ${f.photo ? 'ถ่ายใหม่' : 'ถ่ายรูป'}<input id="rFile" type="file" accept="image/*" capture="environment" style="display:none"></label></div>
     <label class="l">หมายเหตุ</label><textarea id="rNote" placeholder="เช่น กระดาษมีรอยยับ, ลูกค้ารอรับ"></textarea>
     <div style="height:14px"></div>
     <button class="btn o" id="rSave">บันทึกรับงานเข้า</button>
   </div>`;
   if (f.photo) $('rImg').src = URL.createObjectURL(f.photo);
-  $('rCust').onchange = e => { f.cust = e.target.value; $('newCustBox').style.display = f.cust === '__new' ? 'block' : 'none'; };
-  const pills = (id, key) => $(id).querySelectorAll('.pill').forEach(p => p.onclick = () => { f[key] = p.dataset.v; $(id).querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x === p)); });
+  // เก็บสิ่งที่พิมพ์ไว้ กันหายเวลาเปิดกล้อง/หน้าโหลดใหม่
+  const FIELDS = { rPo: 'po', rDesc: 'desc', rQty: 'qty', rDue: 'due', rNote: 'note', rNewCust: 'newCust', rFoil: 'foil', rBlockRef: 'blockRef' };
+  for (const [id, k] of Object.entries(FIELDS)) { const el = $(id); if (!el) continue; if (f[k]) el.value = f[k]; el.addEventListener('input', () => { f[k] = el.value; saveDraft(); }); el.addEventListener('change', () => { f[k] = el.value; saveDraft(); }); }
+  if (f.due) $('rDueBE').textContent = '→ ' + be(f.due);
+  $('rCust').onchange = e => { f.cust = e.target.value; saveDraft(); $('newCustBox').style.display = f.cust === '__new' ? 'block' : 'none'; };
+  const pills = (id, key) => $(id).querySelectorAll('.pill').forEach(p => p.onclick = () => { f[key] = p.dataset.v; saveDraft(); $(id).querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x === p)); });
   pills('rUnit', 'unit');
-  $('rType').querySelectorAll('.pill').forEach(p => p.onclick = () => { const v = p.dataset.v; f.types = f.types.includes(v) ? f.types.filter(x => x !== v) : [...f.types, v]; p.classList.toggle('on', f.types.includes(v)); $('foilBox').style.display = isFoil(f.types) ? 'block' : 'none'; });
-  $('rBlock').querySelectorAll('.pill').forEach(p => p.onclick = () => { f.block = p.dataset.v; $('rBlock').querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x === p)); $('blockBox').style.display = f.block !== 'ไม่ใช้บล็อก' ? 'block' : 'none'; $('blockWarn').style.display = BLOCK_NEW.includes(f.block) ? 'block' : 'none'; });
-  $('rFoilAsk').onclick = () => { f.foilAsk = !f.foilAsk; $('rFoilAsk').classList.toggle('on', f.foilAsk); if (f.foilAsk) $('rFoil').value = ''; };
+  $('rType').querySelectorAll('.pill').forEach(p => p.onclick = () => { const v = p.dataset.v; f.types = f.types.includes(v) ? f.types.filter(x => x !== v) : [...f.types, v]; p.classList.toggle('on', f.types.includes(v)); $('foilBox').style.display = isFoil(f.types) ? 'block' : 'none'; saveDraft(); });
+  $('rBlock').querySelectorAll('.pill').forEach(p => p.onclick = () => { f.block = p.dataset.v; $('rBlock').querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x === p)); $('blockBox').style.display = f.block !== 'ไม่ใช้บล็อก' ? 'block' : 'none'; $('blockWarn').style.display = BLOCK_NEW.includes(f.block) ? 'block' : 'none'; saveDraft(); });
+  $('rFoilAsk').onclick = () => { f.foilAsk = !f.foilAsk; $('rFoilAsk').classList.toggle('on', f.foilAsk); if (f.foilAsk) { $('rFoil').value = ''; f.foil = ''; } saveDraft(); };
   $('rFile').onchange = async e => {
     const file = e.target.files[0]; if (!file) return;
-    try { f.photo = await shrink(file); $('rImg').src = URL.createObjectURL(f.photo); $('rImg').style.display = 'block'; }
+    try { f.photo = await shrink(file); $('rImg').src = URL.createObjectURL(f.photo); $('rImg').style.display = 'block'; saveDraft(true); }
     catch (err) { toast('อ่านรูปไม่ได้', true); }
   };
   $('rDue').onchange = e => { $('rDueBE').textContent = e.target.value ? '→ ' + be(e.target.value) : ''; };
   $('rSave').onclick = saveRecv;
+}
+function saveDraft(withPhoto) {
+  const { photo, ...rest } = S.f;
+  store.set('vb_draft', JSON.stringify(rest));
+  if (withPhoto && photo) { const r = new FileReader(); r.onload = () => store.set('vb_draft_photo', r.result); r.readAsDataURL(photo); }
+}
+function clearDraft() { try { localStorage.removeItem('vb_draft'); localStorage.removeItem('vb_draft_photo'); } catch (e) {} }
+async function loadDraft() {
+  try {
+    const d = JSON.parse(store.get('vb_draft') || 'null'); if (d) Object.assign(S.f, d);
+    const ph = store.get('vb_draft_photo'); if (ph) S.f.photo = await (await fetch(ph)).blob();
+    if (d && (d.desc || d.qty || d.cust)) toast('กู้ข้อมูลที่กรอกค้างไว้ให้แล้ว');
+  } catch (e) {}
 }
 function shrink(file, max = 1400) {
   return new Promise((res, rej) => {
@@ -278,7 +296,7 @@ async function saveRecv() {
       DB.notify(`📥 โรงปั๊มรับงานเข้า\nลูกค้า: ${cname}\nงาน: ${title(row)}\nจำนวน: ${fmt(qty)} ${f.unit}${row.po_no ? '\nPO: ' + row.po_no : ''}${row.due_date ? '\nต้องการ: ' + be(row.due_date) : ''}${foil ? '\nสีฟอยล์: ' + foil : ''}\nบล็อก: ${f.block}${row.block_ref ? ' (' + row.block_ref + ')' : ''}${BLOCK_NEW.includes(f.block) ? '\n⚠ ต้องแจ้งลูกค้าเรื่องค่าบล็อกก่อนทำ' : ''}${row.note ? '\nหมายเหตุ: ' + row.note : ''}\nรับโดย: ${S.worker}`);
     });
     toast('✅ บันทึกรับงานแล้ว');
-    S.f = { types: [], unit: f.unit, cust: '', photo: null, block: '', foilAsk: false };
+    S.f = { types: [], unit: f.unit, cust: '', photo: null, block: '', foilAsk: false }; clearDraft();
     await reload(); go('pend');
   } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message, true); }
 }
