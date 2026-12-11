@@ -185,9 +185,27 @@ body:has(#login[style*=block]){overflow:auto}
 .rpt tbody tr:nth-child(even) td{background:#f9fbfe}
 .rpt tfoot td{font-weight:bold;background:#f1f5fb}
 .rpt .r{text-align:right}
+.rpt .nw{white-space:nowrap}
 .rpt .rno{color:#999;padding:4px 6px;font-size:12px}
 .rpt .r2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media print{ #rptPrint .rpt{width:auto;border:0;box-shadow:none;padding:0} }
+.page.a5{width:148mm;height:209mm;padding:8mm 8mm 6mm;font-size:11.5px}
+.wo-top{display:flex;align-items:center;gap:8px}
+.wo .lgsvg svg{height:32px;width:auto;display:block}
+.wo-tt{font-weight:bold;font-size:16px;color:#2f7a1e;line-height:1.1}
+.wo-tt small{display:block;font-size:8.5px;letter-spacing:1.5px;color:#666;font-weight:normal}
+.wo-no{margin-left:auto;text-align:right;font:bold 20px Tahoma;color:#CC0C07;line-height:1.1}
+.wo-no small{display:block;font-size:10px;color:#444;font-weight:normal}
+.wo-rule{height:2.5px;background:linear-gradient(90deg,#40982A 0 70%,#CC0C07 70%);margin:5px 0 6px}
+.wo-t{width:100%;border-collapse:collapse;font-size:11.5px}
+.wo-t th{background:#eef6eb;color:#1f4f14;text-align:left;width:24mm;font-weight:bold;padding:3px 5px;border:1px solid #9aa3ad;white-space:nowrap}
+.wo-t td{padding:3px 5px;border:1px solid #9aa3ad;vertical-align:middle}
+.wo-ck{display:inline-block;margin:1px 8px 1px 0;white-space:nowrap}
+.wo-sec{margin:7px 0 4px;font-weight:bold;color:#173f7a;font-size:11px;border-top:1.5px dashed #9aa3ad;padding-top:5px}
+.wo-bot{display:flex;gap:6px;align-items:flex-start}
+.wo-fill td{height:7.5mm}
+.wo-qr{text-align:center;font-size:10px;font-weight:bold;color:#173f7a}
+.wo-qr svg{width:30mm;height:30mm;display:block}
 </style>
 </head>
 <body>
@@ -235,6 +253,7 @@ body:has(#login[style*=block]){overflow:auto}
   <div id="pages"></div>
 </div>
 
+<style id="pageSize"></style>
 <div id="rptPrint"></div>
 <div id="busy"><span>กำลังบันทึก...</span></div>
 <div id="toast"></div>
@@ -592,6 +611,7 @@ function vJobs() {
       <td>${stBadge(j.status)}</td><td class="nw">${j.dn_no ? `<span class="lnk" onclick="printDn('${j.dn_no}')">${j.dn_no}</span>` : ''}</td>
       <td class="nw">${j.inv_no ? `<span class="lnk" onclick="printInv('${j.inv_no}')">${j.inv_no}</span>` : ''}</td>
       <td class="nw">${j.photo_path ? `<button class="btn sm" onclick="showPhoto('${j.photo_path}')" title="รูปใบส่งงานลูกค้า">📷</button>` : ''}${!j.inv_no ? `<button class="btn sm" onclick="editJob('${j.id}')">แก้ไข</button>` : ''}
+        ${j.job_type !== 'ค่าบล็อค' ? `<button class="btn sm" onclick="printWO('${j.id}')" title="พิมพ์ใบสั่งงานโรงปั๊ม">ใบสั่งงาน</button>` : ''}
         <button class="btn sm" onclick="copyJob('${j.id}')" title="คัดลอกเป็นงานใหม่">คัดลอก</button>
         ${!j.dn_no ? `<button class="btn sm dg" onclick="delJob('${j.id}')">ลบ</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="11" class="empty">ไม่มีรายการ</td></tr>'}
     </tbody></table></div>
@@ -626,6 +646,7 @@ async function saveJob() {
     else { S.jobReady = $('jReady').checked; row.status = S.jobReady ? 'รอส่ง' : 'รอปั๊ม'; }
     const keepCust = row.customer_id;
     await run(() => DB.save('jobs', row), row.id ? 'แก้ไขงานแล้ว' : 'บันทึกงานแล้ว');
+    if (!row.id && row.status === 'รอปั๊ม') { const nj = S.data.jobs.filter(x => x.customer_id === row.customer_id && x.description === row.description).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0]; if (nj && confirm('พิมพ์ใบสั่งงานโรงปั๊มของงานนี้เลยไหม?')) setTimeout(() => printWO(nj.id), 50); }
     S.editJob = row.id ? null : { recv_date: row.recv_date, customer_id: keepCust, unit: row.unit };
     vJobs(); $('jDesc').focus();
   } catch (e) { if (!e._shown) toast(errMsg(e), true); }
@@ -973,18 +994,19 @@ const localDate = ts => { if (!ts) return ''; const d = new Date(ts); return d.g
 const pct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '-';
 function vRpt() {
   const f = S.f;
-  f.rptType ||= 'day'; f.rptDate ||= todayISO(); f.rptMonth ||= todayISO().slice(0, 7);
+  f.rptType ||= 'day'; f.rptDate ||= todayISO(); f.rptMonth ||= todayISO().slice(0, 7); f.rptFrom ||= todayISO().slice(0, 8) + '01'; f.rptTo ||= todayISO();
   const months = [...new Set([todayISO().slice(0, 7), ...S.data.invoices.map(i => monthKey(i.doc_date)), ...S.data.jobs.map(j => monthKey(j.recv_date))].filter(Boolean))].sort().reverse();
   $('view').innerHTML = `
   <div class="card nohead"><div class="row">
-    <div class="f"><label>รายงาน</label><select id="rpType">${[['day', 'รายงานประจำวัน'], ['month', 'รายงานประจำเดือน'], ['ar', 'ลูกหนี้ค้างชำระ / อายุหนี้']].map(([v, t]) => `<option value="${v}" ${f.rptType === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="f"><label>รายงาน</label><select id="rpType">${[['day', 'รายงานประจำวัน'], ['range', 'รายงานระหว่างวันที่'], ['month', 'รายงานประจำเดือน'], ['ar', 'ลูกหนี้ค้างชำระ / อายุหนี้']].map(([v, t]) => `<option value="${v}" ${f.rptType === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     ${f.rptType === 'day' ? `<div class="f"><label>วันที่</label>${dateInput('rpDate', f.rptDate)}</div><button class="btn sm" id="rpPrev">◀</button><button class="btn sm" id="rpNext">▶</button>` : ''}
+    ${f.rptType === 'range' ? `<div class="f"><label>ตั้งแต่</label>${dateInput('rpFrom', f.rptFrom)}</div><div class="f"><label>ถึง</label>${dateInput('rpTo', f.rptTo)}</div><button class="btn sm" data-q="7">7 วันล่าสุด</button><button class="btn sm" data-q="wk">สัปดาห์นี้</button><button class="btn sm" data-q="mo">เดือนนี้</button><button class="btn sm" data-q="lm">เดือนก่อน</button>` : ''}
     ${f.rptType === 'month' ? `<div class="f"><label>เดือน</label><select id="rpMonth">${months.map(k => `<option value="${k}" ${k === f.rptMonth ? 'selected' : ''}>${monthBE(k)}</option>`).join('')}</select></div>` : ''}
     <span style="flex:1"></span>
     <button class="btn" id="rpImg">📷 บันทึกเป็นรูป (ส่ง LINE)</button>
     <button class="btn ok" id="rpPrint">🖨 พิมพ์</button>
   </div></div>
-  <div style="overflow:auto"><div id="rptSheet" class="rpt">${f.rptType === 'day' ? rptDay(f.rptDate) : f.rptType === 'month' ? rptMonth(f.rptMonth) : rptAR()}</div></div>`;
+  <div style="overflow:auto"><div id="rptSheet" class="rpt">${f.rptType === 'day' ? rptDay(f.rptDate) : f.rptType === 'range' ? rptRange(f.rptFrom, f.rptTo) : f.rptType === 'month' ? rptMonth(f.rptMonth) : rptAR()}</div></div>`;
   $('rpType').onchange = e => { f.rptType = e.target.value; vRpt(); };
   if ($('rpDate')) {
     $('rpDate').onchange = () => { const v = parseBE($('rpDate').value); if (v) { f.rptDate = v; vRpt(); } };
@@ -992,6 +1014,18 @@ function vRpt() {
     $('rpNext').onclick = () => { f.rptDate = addDays(f.rptDate, 1); vRpt(); };
   }
   if ($('rpMonth')) $('rpMonth').onchange = e => { f.rptMonth = e.target.value; vRpt(); };
+  if ($('rpFrom')) {
+    const go2 = () => { const a = parseBE($('rpFrom').value), b = parseBE($('rpTo').value); if (a && b) { f.rptFrom = a <= b ? a : b; f.rptTo = a <= b ? b : a; vRpt(); } };
+    $('rpFrom').onchange = go2; $('rpTo').onchange = go2;
+    document.querySelectorAll('[data-q]').forEach(btn => btn.onclick = () => {
+      const t = todayISO(), q = btn.dataset.q;
+      if (q === '7') { f.rptFrom = addDays(t, -6); f.rptTo = t; }
+      if (q === 'wk') { const dow = (new Date(t + 'T00:00:00').getDay() + 6) % 7; f.rptFrom = addDays(t, -dow); f.rptTo = t; }
+      if (q === 'mo') { f.rptFrom = t.slice(0, 8) + '01'; f.rptTo = t; }
+      if (q === 'lm') { const first = t.slice(0, 8) + '01', le = addDays(first, -1); f.rptFrom = le.slice(0, 8) + '01'; f.rptTo = le; }
+      vRpt();
+    });
+  }
   $('rpPrint').onclick = () => { $('rptPrint').innerHTML = `<div class="rpt">${$('rptSheet').innerHTML}</div>`; document.body.classList.add('rpt'); window.print(); };
   $('rpImg').onclick = rptImage;
 }
@@ -1005,7 +1039,7 @@ async function rptImage() {
     let copied = false;
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } catch (e) {}
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = 'รายงาน-' + (S.f.rptType === 'day' ? be(S.f.rptDate).replace(/\//g, '-') : S.f.rptType === 'month' ? monthBE(S.f.rptMonth).replace('/', '-') : be(todayISO()).replace(/\//g, '-')) + '.png';
+    a.download = 'รายงาน-' + (S.f.rptType === 'range' ? be(S.f.rptFrom).replace(/\//g, '-') + '_ถึง_' + be(S.f.rptTo).replace(/\//g, '-') : S.f.rptType === 'day' ? be(S.f.rptDate).replace(/\//g, '-') : S.f.rptType === 'month' ? monthBE(S.f.rptMonth).replace('/', '-') : be(todayISO()).replace(/\//g, '-')) + '.png';
     a.click();
     toast(copied ? 'บันทึกรูปแล้ว และคัดลอกไว้ — เปิด LINE แล้วกด Ctrl+V วางได้เลย' : 'บันทึกรูปลงเครื่องแล้ว (โฟลเดอร์ดาวน์โหลด)');
   } catch (e) { toast('สร้างรูปไม่สำเร็จ: ' + errMsg(e), true); }
@@ -1040,6 +1074,48 @@ function rptDay(d) {
       paid.length ? ['', '', 'รวม', money(paid.reduce((t, x) => t + num(x.wht_amount), 0)), money(paid.reduce((t, x) => t + num(x.paid_amount), 0))] : null)
     + rTable('🔧 งานค้างในโรงปั๊ม (ปัจจุบัน)', [['เลขที่งาน'], ['ลูกค้า'], ['งาน'], ['จำนวน', 'r'], ['สถานะ'], ['รับเมื่อ'], ['ค้าง (วัน)', 'r']],
       shop.map(j => [esc(j.job_no || ''), esc(custName(j.customer_id)), esc(jobTitle(j)), fmtQ(j.qty_received || j.qty), j.status, be(j.recv_date), ago(j.recv_date) > 3 ? `<b style="color:#b91c1c">${ago(j.recv_date)}</b>` : ago(j.recv_date)]));
+}
+function rptRange(a, b) {
+  const D = S.data, inR = d => d && d >= a && d <= b;
+  const recv = D.jobs.filter(j => inR(j.recv_date) && j.job_type !== 'ค่าบล็อค');
+  const done = D.jobs.filter(j => inR(localDate(j.finished_at)));
+  const dns = D.deliveries.filter(x => inR(x.doc_date) && x.status !== 'ยกเลิก');
+  const invs = D.invoices.filter(x => inR(x.doc_date) && x.status !== 'ยกเลิก');
+  const paid = D.invoices.filter(x => inR(x.paid_date) && ['ชำระแล้ว', 'ปิดแล้ว'].includes(x.status));
+  const sum = (arr, k) => arr.reduce((t, x) => t + num(x[k]), 0);
+  const good = sum(done, 'qty_good'), waste = sum(done, 'qty_waste');
+  // สรุปรายวัน
+  const days = []; for (let d = a; d <= b && days.length < 400; d = addDays(d, 1)) days.push(d);
+  const dayRows = days.map(d => {
+    const r = recv.filter(j => j.recv_date === d), dn = done.filter(j => localDate(j.finished_at) === d), dl = dns.filter(x => x.doc_date === d),
+      iv = invs.filter(x => x.doc_date === d), pd = paid.filter(x => x.paid_date === d);
+    return { d, r: r.length, dn: dn.length, g: sum(dn, 'qty_good'), w: sum(dn, 'qty_waste'), dl: dl.reduce((t, x) => t + dnAmount(x), 0), iv: sum(iv, 'total'), pd: sum(pd, 'paid_amount') };
+  }).filter(x => x.r || x.dn || x.dl || x.iv || x.pd);
+  // ไทม์ไลน์
+  const ev = [];
+  const push = (ts, date, what, no, cust, detail, by) => { if (!inR(date)) return; ev.push({ ts: ts || (date + 'T23:59:59'), date, what, no, cust, detail, by }); };
+  D.jobs.forEach(j => {
+    if (j.job_type !== 'ค่าบล็อค') push(j.created_at, j.recv_date, j.source === 'floor' ? '📥 รับงานเข้า' : '📝 บันทึกงาน (ออฟฟิศ)', j.job_no, j.customer_id, jobTitle(j) + ' · ' + fmtQ(j.qty_received || j.qty) + ' ' + (j.unit || ''), (j.received_by || (j.created_by || '').split('@')[0]).split(' ')[0]);
+    if (j.started_at) push(j.started_at, localDate(j.started_at), '▶ เริ่มปั๊ม', j.job_no, j.customer_id, jobTitle(j), (j.worker || '').split(' ')[0]);
+    if (j.finished_at) push(j.finished_at, localDate(j.finished_at), '✅ ปั๊มเสร็จ', j.job_no, j.customer_id, jobTitle(j) + ` · ดี ${fmtQ(j.qty_good)} เสีย ${fmtQ(j.qty_waste)}${j.waste_reason ? ' (' + j.waste_reason + ')' : ''}`, (j.worker || '').split(' ')[0]);
+  });
+  D.deliveries.filter(x => x.status !== 'ยกเลิก').forEach(x => push(x.created_at, x.doc_date, '🚚 ออกใบส่งของ', x.dn_no, x.customer_id, dnJobs(x).length + ' รายการ · ' + money(dnAmount(x)), (x.created_by || '').split('@')[0]));
+  D.invoices.filter(x => x.status !== 'ยกเลิก').forEach(x => {
+    push(x.created_at, x.doc_date, '🧾 ออกใบแจ้งหนี้', x.inv_no, x.customer_id, money(x.total), (x.created_by || '').split('@')[0]);
+    if (x.paid_date) push(null, x.paid_date, '💰 รับชำระ', x.inv_no, x.customer_id, 'รับจริง ' + money(x.paid_amount) + (num(x.wht_amount) ? ' · หัก ' + money(x.wht_amount) : '') + ' · ' + (x.pay_method || ''), (x.paid_by || '').split('@')[0]);
+  });
+  D.billings.filter(x => x.status !== 'ยกเลิก').forEach(x => push(x.created_at, x.doc_date, '📁 ออกใบวางบิล', x.bl_no, x.customer_id, money(x.total), (x.created_by || '').split('@')[0]));
+  ev.sort((p, q) => String(p.ts).localeCompare(String(q.ts)));
+  const tm = ts => ts && !String(ts).endsWith('T23:59:59') ? `${pad(new Date(ts).getHours())}:${pad(new Date(ts).getMinutes())}` : '-';
+  return rHead('รายงานระหว่างวันที่ — งานปั๊ม', `${be(a)} ถึง ${be(b)} (${days.length} วัน)`) + rKpi([
+    ['รับงานเข้า', recv.length + ' งาน'], ['ปั๊มเสร็จ', done.length + ' งาน'], ['ยอดดี / เสีย', fmtQ(good) + ' / ' + fmtQ(waste) + ` <small>(${pct(waste, good + waste)})</small>`, waste ? '#b91c1c' : ''],
+    ['ออกใบส่งของ', dns.length + ' ใบ · ' + money(dns.reduce((t, x) => t + dnAmount(x), 0))], ['ออกใบแจ้งหนี้', invs.length + ' ใบ · ' + money(sum(invs, 'total')), '#1d4f9e'],
+    ['รับชำระ', paid.length + ' ใบ · ' + money(sum(paid, 'paid_amount')), '#166534']])
+    + rTable('สรุปรายวัน', [['วันที่'], ['รับงาน', 'r'], ['ปั๊มเสร็จ', 'r'], ['ยอดดี', 'r'], ['ยอดเสีย', 'r'], ['ใบส่งของ (บาท)', 'r'], ['ใบแจ้งหนี้ (บาท)', 'r'], ['รับชำระ (บาท)', 'r']],
+      dayRows.map(x => [be(x.d), x.r || '-', x.dn || '-', x.g ? fmtQ(x.g) : '-', x.w ? `<b style="color:#b91c1c">${fmtQ(x.w)}</b>` : '-', x.dl ? money(x.dl) : '-', x.iv ? money(x.iv) : '-', x.pd ? money(x.pd) : '-']),
+      dayRows.length ? ['รวม', recv.length, done.length, fmtQ(good), fmtQ(waste), money(dns.reduce((t, x) => t + dnAmount(x), 0)), money(sum(invs, 'total')), money(sum(paid, 'paid_amount'))] : null)
+    + rTable(`ลำดับเหตุการณ์ตามเวลา (${ev.length} รายการ)`, [['วันที่', 'nw'], ['เวลา', 'nw'], ['เหตุการณ์', 'nw'], ['เลขที่', 'nw'], ['ลูกค้า'], ['รายละเอียด'], ['โดย', 'nw']],
+      ev.slice(0, 600).map(e => [be(e.date), tm(e.ts), e.what, esc(e.no || ''), esc(custName(e.cust)), esc(e.detail), esc(e.by || '')]));
 }
 const fmtQ = v => num(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
 function rptMonth(m) {
@@ -1138,9 +1214,10 @@ function vCust() {
 
 /* ======================= เอกสาร (พิมพ์) ======================= */
 let PV = null;
-function closePreview() { $('pv').style.display = 'none'; PV = null; }
-function openPreview(title, builder, opts) {
+function closePreview() { $('pv').style.display = 'none'; PV = null; $('pageSize').textContent = ''; }
+function openPreview(title, builder, opts, size) {
   PV = { title, builder, opts };
+  $('pageSize').textContent = size === 'A5' ? '@media print{@page{size:A5;margin:0}}' : '';
   $('pvTitle').textContent = title;
   $('pvOpts').innerHTML = Object.entries(opts).map(([k, o]) => `<label><input type="checkbox" data-k="${k}" ${o.v ? 'checked' : ''}> ${o.label}</label>`).join(' ');
   $('pvOpts').querySelectorAll('input').forEach(i => i.onchange = () => { PV.opts[i.dataset.k].v = i.checked; drawPreview(); });
@@ -1151,6 +1228,41 @@ function drawPreview() {
   const o = Object.fromEntries(Object.entries(PV.opts).map(([k, v]) => [k, v.v]));
   const copies = o.copy ? ['ต้นฉบับ', 'สำเนา'] : [''];
   $('pages').innerHTML = copies.map(c => PV.builder(o, c)).join('');
+}
+/* ---------- ใบสั่งงานโรงปั๊ม (A5) ---------- */
+const WO_TYPES = ['ปั๊มเส้นพับ', 'ปั๊มไดคัท', 'ปั๊มปรุ', 'ปั๊มเคทอง/ฟอยล์', 'ปั๊มนูน', 'ไดคัทนามบัตร'];
+function qrSvg(text, cell = 3) { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: cell, margin: 1 }); } catch (e) { return '<div style="font-size:10px;color:#999">(QR)</div>'; } }
+function printWO(id) {
+  const j = S.data.jobs.find(x => x.id === id); if (!j) return;
+  const url = FLOOR_URL + '?job=' + j.id;
+  const types = String(j.job_type || '').split(' + ').map(x => x.trim()).filter(Boolean);
+  const extra = types.filter(t => !WO_TYPES.includes(t));
+  const box = (on, t) => `<span class="wo-ck">${on ? '☑' : '☐'} ${esc(t)}</span>`;
+  openPreview('ใบสั่งงานโรงปั๊ม ' + (j.job_no || ''), () => `<div class="page a5 wo">
+    <div class="wo-top"><div class="lgsvg">${LOGO}</div><div class="wo-tt">ใบสั่งงานโรงปั๊ม<small>STAMPING WORK ORDER</small></div>
+      <div class="wo-no">${esc(j.job_no || '')}<small>รับงาน ${be(j.recv_date)}</small></div></div>
+    <div class="wo-rule"></div>
+    <table class="wo-t">
+      <tr><th>ลูกค้า</th><td colspan="3"><b>${esc(custName(j.customer_id))}</b></td></tr>
+      <tr><th>PO / ใบส่งงาน</th><td>${esc(j.po_no || '-')}</td><th>ต้องการวันที่</th><td><b>${be(j.due_date) || '-'}</b></td></tr>
+      <tr><th>ชื่องาน</th><td colspan="3" style="font-size:15px"><b>${esc(j.description)}</b></td></tr>
+      <tr><th>จำนวนรับ</th><td style="font-size:15px"><b>${qtyFmt(j.qty_received || j.qty)}</b> ${esc(j.unit || '')}</td><th>รับโดย</th><td>${esc(j.received_by || j.created_by || '')}</td></tr>
+      <tr><th>งานที่ต้องทำ</th><td colspan="3">${WO_TYPES.map(t => box(types.includes(t), t)).join('')}${extra.map(t => box(true, t)).join('')}</td></tr>
+      <tr><th>บล็อก</th><td>${esc(j.block_status || '-')}${j.block_ref ? '<br><small>' + esc(j.block_ref) + '</small>' : ''}</td><th>สีฟอยล์</th><td>${esc(j.foil_color || '-')}</td></tr>
+      <tr><th>หมายเหตุ</th><td colspan="3" style="height:12mm;vertical-align:top">${esc(j.note || '')}</td></tr>
+    </table>
+    <div class="wo-sec">สำหรับช่าง — สแกน QR เพื่อส่งยอดเข้าระบบ (หรือเขียนด้วยมือถ้าระบบใช้ไม่ได้)</div>
+    <div class="wo-bot">
+      <table class="wo-t wo-fill">
+        <tr><th>ช่าง</th><td></td><th>เครื่อง</th><td></td></tr>
+        <tr><th>เริ่ม</th><td>____/____/______ ____:____</td><th>เสร็จ</th><td>____/____/______ ____:____</td></tr>
+        <tr><th>ยอดดี</th><td></td><th>ยอดเสีย</th><td></td></tr>
+        <tr><th>สาเหตุเสีย</th><td colspan="3">☐ ลูกค้าส่งมาเสีย &nbsp; ☐ ตั้งเครื่อง/ทดลอง &nbsp; ☐ ปั๊มพลาด &nbsp; ☐ อื่น ๆ ________</td></tr>
+        <tr><th>บล็อกหลังเสร็จ</th><td colspan="3">☐ เก็บไว้ที่โรงปั๊ม &nbsp; ☐ คืนลูกค้าพร้อมงาน &nbsp; ☐ ไม่มีบล็อก</td></tr>
+      </table>
+      <div class="wo-qr">${qrSvg(url, 3)}<div>สแกนส่งยอด</div></div>
+    </div>
+  </div>`, {}, 'A5');
 }
 function chunk(arr, n) { const out = []; for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n)); return out.length ? out : [[]]; }
 

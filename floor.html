@@ -167,6 +167,7 @@ async function enter() {
   await loadDraft();
   await reload();
   if (!S.worker) pickWorker();
+  else openFromLink();
 }
 async function reload(keepForm) {
   try { S.data = await DB.load(); if (keepForm && S.tab === 'recv') renderNav(); else render(); }
@@ -182,11 +183,20 @@ function sheet(html) {
   m.onclick = e => { if (e.target === m) m.remove(); };
   document.body.appendChild(m); return m;
 }
+// เปิดจาก QR ในใบสั่งงาน: floor.html?job=<id>
+function openFromLink() {
+  const id = new URLSearchParams(location.search).get('job'); if (!id) return;
+  history.replaceState(null, '', location.pathname);
+  const j = S.data.jobs.find(x => x.id === id);
+  if (!j) return toast('ไม่พบงานนี้ในรายการงานค้าง (อาจปั๊มเสร็จไปแล้ว)', true);
+  if (j.status === 'รอปั๊ม' || j.status === 'กำลังปั๊ม') { go('pend'); setTimeout(() => { const el = document.getElementById('job-' + id); if (el) { el.scrollIntoView({ block: 'center' }); el.style.outline = '3px solid #f59e0b'; } finishJob(id); }, 100); }
+  else { go('done'); toast('งาน ' + (j.job_no || '') + ' ปั๊มเสร็จไปแล้ว'); }
+}
 function pickWorker() {
   const m = sheet(`<h3>👷 คุณคือใคร?</h3><div style="color:var(--mu);font-size:13px;margin-bottom:10px">เลือกครั้งเดียว เครื่องนี้จะจำไว้</div>
     ${S.data.workers.map(w => `<button class="btn w" style="margin-bottom:8px;text-align:left" data-n="${esc(w.name)}">${esc(w.name)} <span style="color:var(--mu);font-weight:normal;font-size:13px">${esc(w.role || '')}</span></button>`).join('')}
     <button class="btn w" data-n="" style="margin-top:4px;color:var(--mu)">ปิด</button>`);
-  m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { if (b.dataset.n) { S.worker = b.dataset.n; store.set('vb_worker', S.worker); } m.remove(); render(); });
+  m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { if (b.dataset.n) { S.worker = b.dataset.n; store.set('vb_worker', S.worker); } m.remove(); render(); openFromLink(); });
 }
 
 /* ---------- render ---------- */
@@ -304,7 +314,7 @@ async function saveRecv() {
 /* ---------- งานค้าง ---------- */
 function jobCard(j, mode) {
   const run = j.status === 'กำลังปั๊ม', done = j.status === 'รอส่ง';
-  return `<div class="job ${run ? 'run' : done ? 'done' : ''}">
+  return `<div class="job ${run ? 'run' : done ? 'done' : ''}" id="job-${j.id}">
     <div style="display:flex;justify-content:space-between;gap:8px"><span class="c">${esc(custName(j.customer_id))}</span><span class="st ${run ? 'r' : done ? 'd' : 'w'}">${done ? 'ปั๊มเสร็จ' : esc(j.status)}</span></div>
     <div class="t">${esc(title(j))} <span style="font-size:12px;color:var(--mu)">${esc(j.job_no || '')}</span></div>
     <div class="pills" style="margin:2px 0 4px">${String(j.job_type || '').split(' + ').filter(Boolean).map(t => `<span class="st w" style="background:#e0ebfb;color:#173f7a">${esc(t)}</span>`).join(' ')}</div>
