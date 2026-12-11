@@ -6,6 +6,7 @@
 <title>V-pack ใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%237c3aed'/%3E%3Cpath d='M20 16h18l8 8v24H20z' fill='%23fff'/%3E%3Cpath d='M25 30h16M25 36h16M25 42h10' stroke='%237c3aed' stroke-width='3'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
 :root{--g:#40982A;--gd:#2f7a1e;--r:#CC0C07;--p:#1d5fc4;--pk:#c2185b;--bd:#b9cbe4;--bg:#eef4fc;--tx:#1b2433;--mu:#5f6b7d;--nv:#173f7a}
 *{box-sizing:border-box}
@@ -27,8 +28,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #a9c8f3;border-color:v
 .titlebar .ttl{font:bold 19px Tahoma;color:var(--pk);letter-spacing:.3px;line-height:1.1}
 .titlebar .ttl small{display:block;font:12px Tahoma;color:var(--nv);letter-spacing:0}
 .titlebar .sp{flex:1}
-.titlebar .brand{font:bold italic 24px Georgia,serif;color:#7a1747;text-shadow:1px 1px 0 #fff}
-.titlebar .brand b{color:var(--g)}
+.titlebar .brand svg{height:40px;width:auto;display:block}
 .toolbar{display:flex;align-items:center;gap:8px;padding:4px 12px;background:linear-gradient(180deg,#5d97e6,#2f6fd0);color:#fff;border-bottom:1px solid #1f56a8}
 .toolbar .lbl{font-weight:bold;color:#fff;text-shadow:0 1px 0 #1f56a8}
 .toolbar input{height:24px;width:230px;border-color:#1f56a8}
@@ -81,9 +81,10 @@ table.t tfoot td{font-weight:bold;border-top:1px solid var(--bd);background:#faf
 .tw{max-height:calc(100vh - 380px);overflow:auto;border:1px solid var(--bd);border-radius:4px}
 .st{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;white-space:nowrap}
 .st.w{background:#fef3c7;color:#92400e}.st.d{background:#dbeafe;color:#1e40af}.st.i{background:#dcfce7;color:#166534}
-.st.x{background:#f3f4f6;color:#9ca3af;text-decoration:line-through}.st.u{background:#fee2e2;color:#991b1b}.st.p{background:#e0ebfb;color:#1d4f9e}
+.st.x{background:#f3f4f6;color:#9ca3af;text-decoration:line-through}.st.u{background:#fee2e2;color:#991b1b}.st.p{background:#e0ebfb;color:#1d4f9e}.st.o{background:#ffedd5;color:#9a3412}.st.v{background:#ede9fe;color:#5b21b6}
 .grid2{display:grid;grid-template-columns:minmax(420px,1.15fr) 1fr;gap:10px;align-items:start}
-@media(max-width:1100px){.grid2{grid-template-columns:1fr}}
+@media(max-width:1350px){.grid2{grid-template-columns:1fr}}
+.grid2>.card{min-width:0;overflow-x:auto}
 .sum{display:flex;gap:16px;flex-wrap:wrap;padding:6px 0}
 .sum b{font-size:14px}
 .empty{padding:14px;text-align:center;color:var(--mu)}
@@ -118,7 +119,7 @@ body:has(#login[style*=block]){overflow:auto}
 /* ---------- document design ---------- */
 .d-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .d-co{display:flex;gap:10px;align-items:flex-start}
-.d-co img{height:48px}
+.d-co .lgsvg svg{height:46px;width:auto;display:block}
 .d-word{font:bold 30px/1 Arial,sans-serif;letter-spacing:-1px;white-space:nowrap}
 .d-word .v{color:#40982A}.d-word .k{color:#CC0C07}
 .d-co .nm{font-weight:bold;font-size:14px}
@@ -176,7 +177,8 @@ body:has(#login[style*=block]){overflow:auto}
   <span id="appIco"></span>
   <div class="ttl">ระบบใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล<small>งานปั๊ม (ไดคัท · ปรุ · นูน · ฟอยล์)</small></div>
   <div class="sp"></div>
-  <div class="brand"><b>V</b>-pack <span style="font:12px Tahoma;color:#555;font-style:normal">Billing</span></div>
+  <button class="btn sm" id="btnFloor" title="เปิดหน้าโรงปั๊มบนมือถือ">📱 หน้าโรงปั๊ม (QR)</button>
+  <div class="brand" id="brandLogo"></div>
 </div>
 <div class="toolbar">
   <span class="lbl">🔍 ค้นหา</span>
@@ -218,9 +220,10 @@ const COMPANY = {
   en: 'V-PACK PRINTING AND PACKAGING CO., LTD.',
   addr: '38 ซอยขวัญพัฒนา 2 ถนนอโศก-ดินแดง แขวงดินแดง เขตดินแดง กรุงเทพมหานคร 10400',
   tel: 'โทร 0-2641-6835-6  แฟกซ์ 0-2641-6837  อีเมล info@vpackaging.net',
-  tax: 'เลขประจำตัวผู้เสียภาษี 0105546027079  สาขาที่ 00001',
-  logo: 'logo.png'   // ถ้าวางไฟล์ logo.png ไว้ข้าง index.html จะใช้โลโก้จริง ถ้าไม่มีจะแสดงตัวอักษร V-pack แทน
+  tax: 'เลขประจำตัวผู้เสียภาษี 0105546027079  สาขาที่ 00001'
 };
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1216.69 625.25"><path fill="#3eaa4b" d="m181.16,485.42s199.16-178.08,374.15-296.52c154.65-104.65,421.09-235.52,473.74-172.37,56.2,67.44-172.38,263.61-172.38,263.61,0,0,134.19-139.92,89.46-178.1-49.86-42.53-248.59,48.88-371.96,128.97-218.88,142.12-304.41,243.45-428.11,373.34,0,0-3.95,4.97-9.87,4.35-5.92-.66-7.22-3.97-7.22-3.97C128.97,604.72,3.94,354.04,0,258.64c0,0-1.31-33.55,75.66-107.88,0,0,7.88-7.93,12.51-6.6,4.61,1.3,4.61,7.24,4.61,7.24,0,0,33.98,225.88,88.39,334.02Z"/><path fill="#c6332c" d="m321.74,482.7h93.12l-9.6,36.47h-93.12l9.6-36.47Z"/><path fill="#c6332c" d="m462.64,427.51h45.56l-3.6,14.57c9.71-6.41,18.79-10.99,27.26-13.8,8.48-2.74,17.57-4.13,27.27-4.13,18.63,0,33.59,5.16,44.92,15.49,11.33,10.31,16.99,25.74,16.99,46.2,0,25.75-9.8,47.55-29.44,65.28-16.82,15.19-36.73,22.77-59.69,22.77s-41.55-7.73-53.65-23.18l-18.92,74.54h-48.03l51.35-197.74Zm28.76,82.04c0,11.1,3.36,19.73,10.11,25.86,6.77,6.15,14.74,9.22,23.89,9.22,7.93,0,15.58-2.31,22.95-6.96,7.37-4.63,13.5-12.3,18.34-23.08,4.86-10.73,7.31-20.7,7.31-29.87,0-10.71-3.2-18.94-9.56-24.64-6.37-5.72-14.47-8.57-24.3-8.57-9.15,0-17.51,2.63-25.05,7.93-7.54,5.27-13.39,13.01-17.51,23.27-4.14,10.22-6.19,19.18-6.19,26.85Z"/><path fill="#c6332c" d="m704.81,467.34l-47.03-3.15c5.36-12.53,14.72-22.35,28.07-29.42,13.35-7.09,31.02-10.63,53.03-10.63s39.83,3.73,50.78,11.1c10.96,7.43,16.42,16.48,16.42,27.15,0,4.32-.46,8.91-1.4,13.73-.94,4.84-4.25,17.61-9.85,38.25-4.65,17.08-6.99,29.01-6.99,35.83,0,6.12,1.28,12.9,3.82,20.33h-46.52c-2.08-5.18-3.35-10.59-3.86-16.13-7,6.27-15.08,11.1-24.23,14.46-9.16,3.36-18.37,5.03-27.6,5.03-14.75,0-26.9-3.9-36.49-11.7-9.58-7.79-14.37-17.82-14.37-30.06,0-13.71,5.26-24.66,15.78-32.87,10.52-8.19,29.31-13.14,56.4-14.85,22.82-1.54,38.09-3.38,45.76-5.55,2-5.38,3-9.66,3-12.88,0-4.12-2.05-7.56-6.15-10.31-4.11-2.81-10.19-4.18-18.3-4.18-8.55,0-15.28,1.37-20.21,4.13-4.94,2.74-8.29,6.67-10.07,11.7Zm45.42,35.99c-2.9.65-6.75,1.24-11.53,1.78-24.06,2.33-39.79,5.76-47.16,10.29-5.24,3.23-7.86,7.63-7.86,13.11,0,4.52,2.01,8.34,6.04,11.42,4,3.13,9.29,4.69,15.87,4.69,7.24,0,14.08-1.42,20.49-4.26,6.4-2.85,11.2-6.49,14.37-10.99,3.17-4.44,6.01-11.4,8.47-20.87l1.3-5.17Z"/><path fill="#c6332c" d="m948.74,516.77l47.03,6.06c-7.71,16.65-19.12,29.33-34.24,38.03-15.1,8.68-32.61,13.03-52.51,13.03-22.74,0-40.75-5.42-54.08-16.28-13.3-10.86-19.97-25.84-19.97-44.85,0-15.53,4.04-30.21,12.09-44.03,8.03-13.84,20.18-24.72,36.38-32.68,16.22-7.95,34.01-11.91,53.36-11.91,21.01,0,37.8,4.5,50.3,13.43,12.54,8.98,19.59,20.77,21.13,35.4l-45.1,3.97c-1.14-8.06-4.18-13.97-9.19-17.81-5.02-3.79-11.56-5.7-19.67-5.7-9.32,0-18.04,2.74-26.14,8.27-8.1,5.53-14.33,13.8-18.67,24.81-4.32,11.01-6.49,21.33-6.49,30.92,0,8.4,2.57,14.85,7.67,19.41,5.12,4.52,11.53,6.81,19.19,6.81s15.08-2.23,22.21-6.72c7.11-4.46,12.67-11.19,16.68-20.16Z"/><path fill="#c6332c" d="m1017.98,570.53l51.34-197.26h48.04l-26.85,103.19,63.79-48.96h62.39l-71.35,51.38,38.22,91.64h-48.13l-24.72-66.68-33.65,24.27-11.07,42.41h-48.03Z"/></svg>`;
+const FLOOR_URL = new URL('floor.html', location.href).href;
 const JOB_TYPES = ['ปั๊มไดคัท', 'ปั๊มปรุ', 'ปั๊มนูน', 'ปั๊มฟอยล์', 'ปั๊มเค', 'ค่าบล็อค', 'อื่น ๆ'];
 const UNITS = ['ใบ', 'แผ่น', 'ดวง', 'ชิ้น', 'เล่ม', 'ชุด', 'ครั้ง', 'บล็อค'];
 const ROWS_PER_PAGE = 15;
@@ -253,7 +256,9 @@ const DB = window.DB_OVERRIDE || {
     const { error } = await q; if (error) throw error;
   },
   async remove(table, id) { const { error } = await sb.from(table).delete().eq('id', id); if (error) throw error; },
-  async rpc(fn, args) { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; }
+  async rpc(fn, args) { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; },
+  subscribe(cb) { sb.channel('jobs-live').on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, p => cb(p.eventType, p.new, p.old)).subscribe(); },
+  async photoUrl(path) { const { data, error } = await sb.storage.from('job-photos').createSignedUrl(path, 600); if (error) throw error; return data.signedUrl; }
 };
 
 /* ======================= state ======================= */
@@ -343,7 +348,8 @@ async function doLogin() {
 }
 async function enter(u) {
   S.user = u; $('login').style.display = 'none'; $('app').style.display = 'grid';
-  $('who').textContent = '👤 ' + u.email; $('appIco').innerHTML = ICON.app.replace('<svg', '<svg class="appico"');
+  $('who').textContent = '👤 ' + u.email; $('appIco').innerHTML = ICON.app.replace('<svg', '<svg class="appico"'); $('brandLogo').innerHTML = LOGO;
+  try { DB.subscribe(onLive); } catch (e) { console.warn(e); }
   await reload();
 }
 async function reload(quiet) {
@@ -353,6 +359,20 @@ async function reload(quiet) {
     render();
   } catch (e) { if (!quiet) toast('โหลดข้อมูลไม่สำเร็จ: ' + errMsg(e), true); else throw e; }
 }
+let liveT = null;
+function onLive(type, n, o) {
+  if (type === 'INSERT' && n && n.source === 'floor') { beep(); toast('📥 โรงปั๊มรับงานใหม่: ' + custName(n.customer_id) + ' — ' + jobTitle(n) + ' ' + qtyFmt(n.qty_received) + ' ' + (n.unit || '')); }
+  if (type === 'UPDATE' && n && o && n.status === 'รอส่ง' && n.finished_at && (!o.finished_at || o.status !== 'รอส่ง')) { beep(); toast('✅ ปั๊มเสร็จ: ' + custName(n.customer_id) + ' — ' + jobTitle(n) + ' ดี ' + qtyFmt(n.qty_good) + ' เสีย ' + qtyFmt(n.qty_waste || 0)); }
+  clearTimeout(liveT); liveT = setTimeout(() => { if (!document.querySelector('.modal') && $('pv').style.display !== 'block') reload(true).catch(() => {}); }, 800);
+}
+function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .4); o.start(); o.stop(a.currentTime + .4); } catch (e) {} }
+function floorQR() {
+  let qr = '';
+  try { const q = qrcode(0, 'M'); q.addData(FLOOR_URL); q.make(); qr = q.createSvgTag({ cellSize: 6, margin: 2 }); } catch (e) { qr = '<div class="mu">(สร้าง QR ไม่ได้)</div>'; }
+  modal('📱 หน้าโรงปั๊ม', `<div style="text-align:center">${qr}<div style="margin-top:6px"><a href="${FLOOR_URL}" target="_blank">${FLOOR_URL}</a></div>
+    <div class="mu" style="margin-top:6px;font-size:12px">ให้ช่างสแกน QR นี้ด้วยมือถือ แล้ว login ด้วยบัญชีโรงปั๊ม (ครั้งเดียว เครื่องจะจำไว้)</div></div>`, 'ปิด').then(m => m && m.remove());
+}
+$('btnFloor').onclick = floorQR;
 $('lgBtn').onclick = doLogin;
 $('lgPass').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
 $('btnReload').onclick = () => reload().then(() => toast('โหลดข้อมูลแล้ว'));
@@ -375,6 +395,7 @@ function counts() {
   const D = S.data;
   return {
     wait: D.jobs.filter(j => j.status === 'รอส่ง').length,
+    shop: D.jobs.filter(j => j.status === 'รอปั๊ม' || j.status === 'กำลังปั๊ม').length,
     dnOpen: D.deliveries.filter(d => d.status !== 'ยกเลิก' && !d.inv_no).length,
     invOpen: D.invoices.filter(i => i.status !== 'ยกเลิก' && !i.bl_no).length,
     unpaid: D.invoices.filter(i => i.status === 'ค้างชำระ').length,
@@ -382,10 +403,10 @@ function counts() {
   };
 }
 function render() {
-  const c = counts(), badge = { jobs: c.wait, dn: c.wait, inv: c.dnOpen, bl: c.invOpen };
+  const c = counts(), badge = { jobs: c.shop, dn: c.wait, inv: c.dnOpen, bl: c.invOpen };
   const item = ([k, t, ic]) => `<a class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${ICON[ic]}${t}${badge[k] ? `<span class="bdg">${badge[k]}</span>` : ''}</a>`;
   $('tabs').innerHTML = item(TABS[0]) + '<div class="grp">เอกสาร</div>' + TABS.slice(1, 5).map(item).join('') + '<div class="grp">ข้อมูลหลัก</div>' + item(TABS[5]);
-  $('mini').innerHTML = `งานรอส่ง <b>${c.wait}</b> รายการ<br>ใบส่งของรอออกใบแจ้งหนี้ <b>${c.dnOpen}</b><br>ใบแจ้งหนี้รอวางบิล <b>${c.invOpen}</b><br>ค้างชำระ <b>${money(c.unpaidAmt)}</b>`;
+  $('mini').innerHTML = `อยู่ในโรงปั๊ม <b>${c.shop}</b> งาน<br>พร้อมส่ง <b>${c.wait}</b> รายการ<br>ใบส่งของรอออกใบแจ้งหนี้ <b>${c.dnOpen}</b><br>ใบแจ้งหนี้รอวางบิล <b>${c.invOpen}</b><br>ค้างชำระ <b>${money(c.unpaidAmt)}</b>`;
   $('statusbar').innerHTML = `<span>ผู้ใช้: ${esc(S.user?.email || '')}</span><span>วันที่ ${be(todayISO())}</span><span>ลูกค้า ${S.data.customers.filter(x => x.active).length} ราย</span><span>งานทั้งหมด ${S.data.jobs.length} รายการ</span><span style="margin-left:auto">V-pack Billing</span>`;
   ({ overview: vOverview, jobs: vJobs, dn: vDn, inv: vInv, bl: vBl, cust: vCust })[S.tab]();
 }
@@ -397,7 +418,8 @@ const custOptions = (sel, extra = '', counter) => {
   const list = S.data.customers.filter(c => c.active || c.id === sel).sort((a, b) => a.name.localeCompare(b.name, 'th'));
   return extra + list.map(c => { const n = counter ? counter(c.id) : 0; return `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}${n ? ` (${n})` : ''}</option>`; }).join('');
 };
-const stBadge = s => `<span class="st ${({ 'รอส่ง': 'w', 'ส่งแล้ว': 'd', 'ออกใบแจ้งหนี้แล้ว': 'i', 'ยกเลิก': 'x', 'ค้างชำระ': 'u', 'ชำระแล้ว': 'i', 'วางบิลแล้ว': 'p' })[s] || ''}">${esc(s)}</span>`;
+const ST_LABEL = { 'รอส่ง': 'พร้อมส่ง' };
+const stBadge = s => `<span class="st ${({ 'รอปั๊ม': 'o', 'กำลังปั๊ม': 'v', 'รอส่ง': 'w', 'ส่งแล้ว': 'd', 'ออกใบแจ้งหนี้แล้ว': 'i', 'ยกเลิก': 'x', 'ค้างชำระ': 'u', 'ชำระแล้ว': 'i', 'วางบิลแล้ว': 'p' })[s] || ''}">${esc(ST_LABEL[s] || s)}</span>`;
 const monthOptions = (dates, sel) => { const ks = [...new Set(dates.map(monthKey).filter(Boolean))].sort().reverse(); return `<option value="">ทุกเดือน</option>` + ks.map(k => `<option value="${k}" ${k === sel ? 'selected' : ''}>${monthBE(k)}</option>`).join(''); };
 const dnJobs = dn => S.data.jobs.filter(j => j.dn_no === dn.dn_no).length ? S.data.jobs.filter(j => j.dn_no === dn.dn_no) : S.data.jobs.filter(j => (dn.job_ids || []).includes(j.id));
 const dnAmount = dn => r2(dnJobs(dn).reduce((s, j) => s + num(j.amount), 0));
@@ -405,7 +427,8 @@ const dnAmount = dn => r2(dnJobs(dn).reduce((s, j) => s + num(j.amount), 0));
 /* ---------- ภาพรวม ---------- */
 function vOverview() {
   const D = S.data, by = {};
-  const row = id => by[id] ||= { wait: 0, waitAmt: 0, dn: 0, dnAmt: 0, inv: 0, invAmt: 0, unpaid: 0, overdue: 0 };
+  const row = id => by[id] ||= { shop: 0, wait: 0, waitAmt: 0, dn: 0, dnAmt: 0, inv: 0, invAmt: 0, unpaid: 0, overdue: 0 };
+  D.jobs.filter(j => j.status === 'รอปั๊ม' || j.status === 'กำลังปั๊ม').forEach(j => { row(j.customer_id).shop++; });
   D.jobs.filter(j => j.status === 'รอส่ง').forEach(j => { const r = row(j.customer_id); r.wait++; r.waitAmt += num(j.amount); });
   D.deliveries.filter(d => d.status !== 'ยกเลิก' && !d.inv_no).forEach(d => { const r = row(d.customer_id); r.dn++; r.dnAmt += dnAmount(d); });
   D.invoices.filter(i => i.status !== 'ยกเลิก').forEach(i => {
@@ -415,13 +438,13 @@ function vOverview() {
   });
   const ids = Object.keys(by).sort((a, b) => custName(a).localeCompare(custName(b), 'th'));
   const T = ids.reduce((t, id) => { for (const k in by[id]) t[k] = (t[k] || 0) + by[id][k]; return t; }, {});
-  const oldJobs = D.jobs.filter(j => j.status === 'รอส่ง').sort((a, b) => a.recv_date.localeCompare(b.recv_date)).slice(0, 15);
+  const oldJobs = D.jobs.filter(j => ['รอปั๊ม', 'กำลังปั๊ม', 'รอส่ง'].includes(j.status)).sort((a, b) => a.recv_date.localeCompare(b.recv_date)).slice(0, 15);
   const overdue = D.invoices.filter(i => i.status === 'ค้างชำระ' && i.due_date && i.due_date < todayISO()).sort((a, b) => a.due_date.localeCompare(b.due_date));
   const c = counts();
   const tile = (k, ic, t, sub, n) => `<div class="tile" onclick="go('${k}')">${n ? `<span class="bdg">${n}</span>` : ''}${ICON[ic]}<div class="tl">${t}</div><div class="ts">${sub}</div></div>`;
   $('view').innerHTML = `
   <div class="tiles">
-    ${tile('jobs', 'jobs', 'รับงาน', 'บันทึกงานที่ลูกค้าส่งมา', c.wait)}<span class="flow">➜</span>
+    ${tile('jobs', 'jobs', 'รับงาน / โรงปั๊ม', 'งานที่อยู่ในโรงปั๊ม', c.shop)}<span class="flow">➜</span>
     ${tile('dn', 'dn', 'ใบส่งของ', 'ออกทุกครั้งที่ส่งงาน', c.wait)}<span class="flow">➜</span>
     ${tile('inv', 'inv', 'ใบแจ้งหนี้', 'รวมใบส่งของสิ้นเดือน', c.dnOpen)}<span class="flow">➜</span>
     ${tile('bl', 'bl', 'ใบวางบิล', 'รวมใบแจ้งหนี้ไปวางบิล', c.invOpen)}<span class="flow">➜</span>
@@ -431,24 +454,25 @@ function vOverview() {
   </div>
   <div class="card"><h3>สถานะงานแยกตามลูกค้า</h3>
     <div class="sum">
-      <span>งานรอส่ง <b>${T.wait || 0}</b> รายการ</span>
+      <span>อยู่ในโรงปั๊ม <b>${T.shop || 0}</b> งาน</span><span>พร้อมส่ง <b>${T.wait || 0}</b> รายการ</span>
       <span>ส่งแล้ว รอออกใบแจ้งหนี้ <b>${T.dn || 0}</b> ใบ · <b>${money(T.dnAmt)}</b></span>
       <span>ใบแจ้งหนี้รอวางบิล <b>${T.inv || 0}</b> ใบ · <b>${money(T.invAmt)}</b></span>
       <span>ค้างชำระ <b>${money(T.unpaid)}</b></span>
       <span style="color:var(--r)">เกินกำหนด <b>${money(T.overdue)}</b></span>
     </div>
-    ${ids.length ? `<div class="tw" style="max-height:none"><table class="t"><thead><tr><th>ลูกค้า</th><th class="r">งานรอส่ง</th><th class="r">ยอดงานรอส่ง</th><th class="r">ใบส่งของรอออกใบแจ้งหนี้</th><th class="r">ยอด</th><th class="r">ใบแจ้งหนี้รอวางบิล</th><th class="r">ยอด</th><th class="r">ค้างชำระ</th><th class="r">เกินกำหนด</th></tr></thead><tbody>
+    ${ids.length ? `<div class="tw" style="max-height:none"><table class="t"><thead><tr><th>ลูกค้า</th><th class="r">ในโรงปั๊ม</th><th class="r">พร้อมส่ง</th><th class="r">ยอดพร้อมส่ง</th><th class="r">ใบส่งของรอออกใบแจ้งหนี้</th><th class="r">ยอด</th><th class="r">ใบแจ้งหนี้รอวางบิล</th><th class="r">ยอด</th><th class="r">ค้างชำระ</th><th class="r">เกินกำหนด</th></tr></thead><tbody>
     ${ids.map(id => { const r = by[id]; return `<tr><td class="cn">${esc(custName(id))}</td>
-      <td class="r">${r.wait ? `<span class="lnk" onclick="S.f.jobCust='${id}';S.f.jobStatus='รอส่ง';go('jobs')">${r.wait}</span>` : '-'}</td><td class="r">${r.waitAmt ? money(r.waitAmt) : '-'}</td>
+      <td class="r">${r.shop ? `<span class="lnk" onclick="S.f.jobCust='${id}';S.f.jobStatus='shop';go('jobs')">${r.shop}</span>` : '-'}</td>
+      <td class="r">${r.wait ? `<span class="lnk" onclick="S.sel.dnCust='${id}';S.sel.dnJobs=new Set();go('dn')">${r.wait}</span>` : '-'}</td><td class="r">${r.waitAmt ? money(r.waitAmt) : '-'}</td>
       <td class="r">${r.dn ? `<span class="lnk" onclick="S.sel.invCust='${id}';S.sel.invDns=new Set();go('inv')">${r.dn}</span>` : '-'}</td><td class="r">${r.dnAmt ? money(r.dnAmt) : '-'}</td>
       <td class="r">${r.inv ? `<span class="lnk" onclick="S.sel.blCust='${id}';S.sel.blInvs=new Set();go('bl')">${r.inv}</span>` : '-'}</td><td class="r">${r.invAmt ? money(r.invAmt) : '-'}</td>
       <td class="r">${r.unpaid ? money(r.unpaid) : '-'}</td><td class="r" style="color:var(--r)">${r.overdue ? money(r.overdue) : '-'}</td></tr>`; }).join('')}
     </tbody></table></div>` : '<div class="empty">ยังไม่มีงานค้าง</div>'}
   </div>
   <div class="grid2">
-    <div class="card"><h3>งานรอส่งที่ค้างนานที่สุด</h3>
-      ${oldJobs.length ? `<table class="t"><thead><tr><th>รับงาน</th><th>ลูกค้า</th><th>รายการ</th><th class="r">ค้าง (วัน)</th></tr></thead><tbody>
-      ${oldJobs.map(j => `<tr><td class="nw">${be(j.recv_date)}</td><td class="cn">${esc(custName(j.customer_id))}</td><td>${esc(jobTitle(j))}${j.po_no ? ` <span class="mu">${esc(j.po_no)}</span>` : ''}</td><td class="r" style="${ago(j.recv_date) > 7 ? 'color:var(--r);font-weight:bold' : ''}">${ago(j.recv_date)}</td></tr>`).join('')}
+    <div class="card"><h3>งานค้างนานที่สุด (ยังไม่ส่ง)</h3>
+      ${oldJobs.length ? `<table class="t"><thead><tr><th>รับงาน</th><th>ลูกค้า</th><th>รายการ</th><th>สถานะ</th><th class="r">ค้าง (วัน)</th></tr></thead><tbody>
+      ${oldJobs.map(j => `<tr><td class="nw">${be(j.recv_date)}</td><td class="cn">${esc(custName(j.customer_id))}</td><td>${esc(jobTitle(j))}${j.po_no ? ` <span class="mu">${esc(j.po_no)}</span>` : ''}</td><td>${stBadge(j.status)}</td><td class="r" style="${ago(j.recv_date) > 7 ? 'color:var(--r);font-weight:bold' : ''}">${ago(j.recv_date)}</td></tr>`).join('')}
       </tbody></table>` : '<div class="empty">ไม่มีงานรอส่ง</div>'}
     </div>
     <div class="card"><h3>ใบแจ้งหนี้เกินกำหนดชำระ</h3>
@@ -465,6 +489,7 @@ function vJobs() {
   let list = D.jobs.slice();
   if (f.jobCust) list = list.filter(j => j.customer_id === f.jobCust);
   if (f.jobStatus === 'open') list = list.filter(j => j.status !== 'ออกใบแจ้งหนี้แล้ว');
+  else if (f.jobStatus === 'shop') list = list.filter(j => j.status === 'รอปั๊ม' || j.status === 'กำลังปั๊ม');
   else if (f.jobStatus) list = list.filter(j => j.status === f.jobStatus);
   if (f.jobMonth) list = list.filter(j => monthKey(j.recv_date) === f.jobMonth);
   if (f.jobQ) { const q = f.jobQ.toLowerCase(); list = list.filter(j => (jobTitle(j) + ' ' + (j.po_no || '') + ' ' + (j.note || '') + ' ' + (j.dn_no || '') + ' ' + (j.inv_no || '')).toLowerCase().includes(q)); }
@@ -486,6 +511,7 @@ function vJobs() {
       <div class="f"><label>จำนวนเงิน</label><input id="jAmt" class="r" value="${num(e.amount) ? money(e.amount) : ''}" style="width:105px" placeholder="เหมาจ่าย/ใส่ทีหลังได้"></div>
       <div class="f"><label>กำหนดส่ง</label>${dateInput('jDue', e.due_date)}</div>
       <div class="f"><label>หมายเหตุ (พิมพ์ใต้รายการ)</label><input id="jNote" value="${esc(e.note)}" style="width:220px"></div>
+      ${!e.id ? `<label style="display:flex;gap:4px;align-items:center" title="ไม่ติ๊ก = ส่งเข้าโรงปั๊ม (รอปั๊ม)"><input type="checkbox" id="jReady" style="height:auto" ${S.jobReady !== false ? 'checked' : ''}> ปั๊มเสร็จแล้ว พร้อมส่ง</label>` : ''}
       <button class="btn pri" id="jSave">${e.id ? 'บันทึกการแก้ไข' : '+ บันทึกงาน'}</button>
       <button class="btn" id="jClear">${e.id ? 'ยกเลิกแก้ไข' : 'ล้าง'}</button>
     </div>
@@ -497,7 +523,7 @@ function vJobs() {
     <div class="row" style="margin-bottom:6px">
       <div class="f"><label>ลูกค้า</label><select id="fjCust" style="width:230px">${custOptions(f.jobCust, '<option value="">ทุกลูกค้า</option>')}</select></div>
       <div class="f"><label>สถานะ</label><select id="fjSt">
-        ${[['open', 'ยังไม่ออกใบแจ้งหนี้'], ['รอส่ง', 'รอส่ง'], ['ส่งแล้ว', 'ส่งแล้ว (รอออกใบแจ้งหนี้)'], ['ออกใบแจ้งหนี้แล้ว', 'ออกใบแจ้งหนี้แล้ว'], ['', 'ทั้งหมด']].map(([v, t]) => `<option value="${v}" ${f.jobStatus === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        ${[['open', 'ยังไม่ออกใบแจ้งหนี้'], ['shop', 'อยู่ในโรงปั๊ม'], ['รอปั๊ม', 'รอปั๊ม'], ['กำลังปั๊ม', 'กำลังปั๊ม'], ['รอส่ง', 'พร้อมส่ง'], ['ส่งแล้ว', 'ส่งแล้ว (รอออกใบแจ้งหนี้)'], ['ออกใบแจ้งหนี้แล้ว', 'ออกใบแจ้งหนี้แล้ว'], ['', 'ทั้งหมด']].map(([v, t]) => `<option value="${v}" ${f.jobStatus === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <div class="f"><label>เดือนที่รับงาน</label><select id="fjMon">${monthOptions(D.jobs.map(j => j.recv_date), f.jobMonth)}</select></div>
       <div class="f"><label>ค้นหา</label><input id="fjQ" value="${esc(f.jobQ)}" placeholder="รายการ / PO / เลขที่เอกสาร" style="width:200px"></div>
       <span class="mu" style="margin-left:auto">${list.length} รายการ · ${money(tot)} บาท</span>
@@ -505,12 +531,12 @@ function vJobs() {
     <div class="tw"><table class="t"><thead><tr><th>รับงาน</th><th>ลูกค้า</th><th>PO</th><th>รายการ</th><th class="r">จำนวน</th><th class="r">จำนวนเงิน</th><th>กำหนดส่ง</th><th>สถานะ</th><th>ใบส่งของ</th><th>ใบแจ้งหนี้</th><th></th></tr></thead><tbody>
     ${list.map(j => `<tr>
       <td class="nw">${be(j.recv_date)}</td><td class="cn" title="${esc(custName(j.customer_id))}">${esc(custName(j.customer_id))}</td><td class="nw">${esc(j.po_no)}</td>
-      <td>${esc(jobTitle(j))}${j.note ? `<div class="mu" style="font-size:11px">${esc(j.note)}</div>` : ''}</td>
-      <td class="r nw">${qtyFmt(j.qty)} ${esc(j.unit || '')}</td><td class="r">${num(j.amount) ? money(j.amount) : '<span style="color:var(--r)">ยังไม่ใส่ราคา</span>'}</td>
-      <td class="nw" style="${j.due_date && j.status === 'รอส่ง' && j.due_date < todayISO() ? 'color:var(--r);font-weight:bold' : ''}">${be(j.due_date)}</td>
+      <td style="min-width:220px">${esc(jobTitle(j))}${j.note ? `<div class="mu" style="font-size:11px">${esc(j.note)}</div>` : ''}</td>
+      <td class="r nw">${qtyFmt(j.qty)} ${esc(j.unit || '')}${floorInfo(j)}</td><td class="r">${num(j.amount) ? money(j.amount) : '<span style="color:var(--r)">ยังไม่ใส่ราคา</span>'}</td>
+      <td class="nw" style="${j.due_date && !j.dn_no && j.due_date < todayISO() ? 'color:var(--r);font-weight:bold' : ''}">${be(j.due_date)}</td>
       <td>${stBadge(j.status)}</td><td class="nw">${j.dn_no ? `<span class="lnk" onclick="printDn('${j.dn_no}')">${j.dn_no}</span>` : ''}</td>
       <td class="nw">${j.inv_no ? `<span class="lnk" onclick="printInv('${j.inv_no}')">${j.inv_no}</span>` : ''}</td>
-      <td class="nw">${!j.inv_no ? `<button class="btn sm" onclick="editJob('${j.id}')">แก้ไข</button>` : ''}
+      <td class="nw">${j.photo_path ? `<button class="btn sm" onclick="showPhoto('${j.photo_path}')" title="รูปใบส่งงานลูกค้า">📷</button>` : ''}${!j.inv_no ? `<button class="btn sm" onclick="editJob('${j.id}')">แก้ไข</button>` : ''}
         <button class="btn sm" onclick="copyJob('${j.id}')" title="คัดลอกเป็นงานใหม่">คัดลอก</button>
         ${!j.dn_no ? `<button class="btn sm dg" onclick="delJob('${j.id}')">ลบ</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="11" class="empty">ไม่มีรายการ</td></tr>'}
     </tbody></table></div>
@@ -535,6 +561,7 @@ async function saveJob() {
     if (!row.customer_id) throw new Error('กรุณาเลือกลูกค้า');
     if (!row.description) throw new Error('กรุณาใส่รายการงาน');
     if (S.editJob?.id) row.id = S.editJob.id;
+    else { S.jobReady = $('jReady').checked; row.status = S.jobReady ? 'รอส่ง' : 'รอปั๊ม'; }
     const keepCust = row.customer_id;
     await run(() => DB.save('jobs', row), row.id ? 'แก้ไขงานแล้ว' : 'บันทึกงานแล้ว');
     S.editJob = row.id ? null : { recv_date: row.recv_date, customer_id: keepCust, unit: row.unit };
@@ -549,7 +576,7 @@ async function delJob(id) { const j = S.data.jobs.find(x => x.id === id); if (!c
 function vDn() {
   const D = S.data, sel = S.sel, f = S.f;
   const waitBy = id => D.jobs.filter(j => j.customer_id === id && j.status === 'รอส่ง').length;
-  const jobs = sel.dnCust ? D.jobs.filter(j => j.customer_id === sel.dnCust && j.status === 'รอส่ง').sort((a, b) => a.recv_date.localeCompare(b.recv_date)) : [];
+  const jobs = sel.dnCust ? D.jobs.filter(j => j.customer_id === sel.dnCust && !j.dn_no && ['รอปั๊ม', 'กำลังปั๊ม', 'รอส่ง'].includes(j.status)).sort((a, b) => (a.status === 'รอส่ง' ? 0 : 1) - (b.status === 'รอส่ง' ? 0 : 1) || a.recv_date.localeCompare(b.recv_date)) : [];
   [...sel.dnJobs].forEach(id => { if (!jobs.find(j => j.id === id)) sel.dnJobs.delete(id); });
   let list = D.deliveries.slice();
   if (f.dnCust) list = list.filter(d => d.customer_id === f.dnCust);
@@ -558,16 +585,16 @@ function vDn() {
   $('view').innerHTML = `<div class="grid2">
   <div class="card"><h3>ออกใบส่งของ</h3>
     <div class="row" style="margin-bottom:6px">
-      <div class="f"><label>ลูกค้า (ตัวเลข = งานรอส่ง)</label><select id="dnCust" style="width:260px">${custOptions(sel.dnCust, '<option value="">-- เลือกลูกค้า --</option>', waitBy)}</select></div>
+      <div class="f"><label>ลูกค้า (ตัวเลข = งานพร้อมส่ง)</label><select id="dnCust" style="width:260px">${custOptions(sel.dnCust, '<option value="">-- เลือกลูกค้า --</option>', waitBy)}</select></div>
       <div class="f"><label>วันที่ส่ง</label>${dateInput('dnDate', todayISO())}</div>
     </div>
-    ${sel.dnCust ? (jobs.length ? `<table class="t"><thead><tr><th><input type="checkbox" id="dnAll" ${sel.dnJobs.size === jobs.length ? 'checked' : ''}></th><th>รับงาน</th><th>PO</th><th>รายการ</th><th class="r">จำนวน</th><th class="r">จำนวนเงิน</th></tr></thead><tbody>
-      ${jobs.map(j => `<tr><td><input type="checkbox" class="dnChk" value="${j.id}" ${sel.dnJobs.has(j.id) ? 'checked' : ''}></td><td class="nw">${be(j.recv_date)}</td><td class="nw">${esc(j.po_no)}</td><td>${esc(jobTitle(j))}</td><td class="r nw">${qtyFmt(j.qty)} ${esc(j.unit || '')}</td><td class="r">${num(j.amount) ? money(j.amount) : '-'}</td></tr>`).join('')}
+    ${sel.dnCust ? (jobs.length ? `<table class="t"><thead><tr><th><input type="checkbox" id="dnAll" title="เลือกงานพร้อมส่งทั้งหมด" ${sel.dnJobs.size && sel.dnJobs.size === jobs.filter(j => j.status === 'รอส่ง').length ? 'checked' : ''}></th><th>รับงาน</th><th>PO</th><th>รายการ</th><th>สถานะ</th><th class="r">จำนวน</th><th class="r">จำนวนเงิน</th></tr></thead><tbody>
+      ${jobs.map(j => `<tr><td><input type="checkbox" class="dnChk" value="${j.id}" ${sel.dnJobs.has(j.id) ? 'checked' : ''}></td><td class="nw">${be(j.recv_date)}</td><td class="nw">${esc(j.po_no)}</td><td>${esc(jobTitle(j))}</td><td>${stBadge(j.status)}</td><td class="r nw">${qtyFmt(j.qty)} ${esc(j.unit || '')}${floorInfo(j)}</td><td class="r">${num(j.amount) ? money(j.amount) : '-'}</td></tr>`).join('')}
       </tbody></table>
       <div class="row" style="margin-top:8px">
         <div class="f" style="flex:1"><label>หมายเหตุในใบส่งของ</label><input id="dnNote" style="width:100%"></div>
         <button class="btn pri" id="dnCreate" ${sel.dnJobs.size ? '' : 'disabled'}>สร้างใบส่งของ (${sel.dnJobs.size} รายการ)</button>
-      </div>` : '<div class="empty">ลูกค้ารายนี้ไม่มีงานรอส่ง</div>') : '<div class="empty">เลือกลูกค้าเพื่อดูงานที่รอส่ง</div>'}
+      </div>` : '<div class="empty">ลูกค้ารายนี้ไม่มีงานค้างส่ง</div>') : '<div class="empty">เลือกลูกค้าเพื่อดูงานที่รอส่ง</div>'}
   </div>
   <div class="card"><h3>ใบส่งของทั้งหมด</h3>
     <div class="row" style="margin-bottom:6px">
@@ -583,7 +610,7 @@ function vDn() {
   </div></div>`;
   $('dnCust').onchange = e => { sel.dnCust = e.target.value; sel.dnJobs = new Set(); vDn(); };
   document.querySelectorAll('.dnChk').forEach(c => c.onchange = () => { c.checked ? sel.dnJobs.add(c.value) : sel.dnJobs.delete(c.value); keepDate('dnDate', vDn); });
-  if ($('dnAll')) $('dnAll').onchange = e => { sel.dnJobs = e.target.checked ? new Set(jobs.map(j => j.id)) : new Set(); keepDate('dnDate', vDn); };
+  if ($('dnAll')) $('dnAll').onchange = e => { sel.dnJobs = e.target.checked ? new Set(jobs.filter(j => j.status === 'รอส่ง').map(j => j.id)) : new Set(); keepDate('dnDate', vDn); };
   if ($('dnCreate')) $('dnCreate').onclick = async () => {
     try {
       const date = readDate('dnDate', 'วันที่ส่ง');
@@ -812,7 +839,6 @@ function drawPreview() {
   const o = Object.fromEntries(Object.entries(PV.opts).map(([k, v]) => [k, v.v]));
   const copies = o.copy ? ['ต้นฉบับ', 'สำเนา'] : [''];
   $('pages').innerHTML = copies.map(c => PV.builder(o, c)).join('');
-  $('pages').querySelectorAll('img.lg').forEach(img => img.onerror = () => { img.outerHTML = '<div class="d-word"><span class="v">V</span>-pa<span class="k">ck</span></div>'; });
 }
 function chunk(arr, n) { const out = []; for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n)); return out.length ? out : [[]]; }
 
@@ -820,7 +846,7 @@ function docPage({ title, eng, copy, showTax, cust, info, cols, rows, startNo, l
   const c = cust || {};
   return `<div class="page">
     <div class="d-top">
-      <div class="d-co"><img class="lg" src="${COMPANY.logo}" alt="">
+      <div class="d-co"><div class="lgsvg">${LOGO}</div>
         <div><div class="nm">${COMPANY.th}</div><div class="en">${COMPANY.en}</div>
         <div class="ad">${COMPANY.addr}<br>${COMPANY.tel}${showTax ? '<br>' + COMPANY.tax : ''}</div></div></div>
       <div class="d-title"><div class="th">${title}</div><div class="eng">${eng}</div>${copy ? `<div class="cp">${copy}</div>` : ''}</div>
@@ -848,6 +874,16 @@ function docPage({ title, eng, copy, showTax, cust, info, cols, rows, startNo, l
 function buildDoc(base, rows, perPage = ROWS_PER_PAGE) {
   const ch = chunk(rows, perPage);
   return ch.map((r, i) => docPage({ ...base, rows: r, startNo: i * perPage + 1, last: i === ch.length - 1, page: i + 1, pages: ch.length })).join('');
+}
+function floorInfo(j) {
+  const bits = [];
+  if (j.qty_received != null && num(j.qty_received)) bits.push('รับ ' + qtyFmt(j.qty_received));
+  if (j.qty_waste != null && num(j.qty_waste)) bits.push('<span style="color:var(--r)">เสีย ' + qtyFmt(j.qty_waste) + '</span>');
+  if (j.worker) bits.push('👷' + esc(j.worker.split(' ')[0]));
+  return bits.length ? `<div class="mu" style="font-size:11px">${bits.join(' · ')}</div>` : '';
+}
+async function showPhoto(path) {
+  try { window.open(await DB.photoUrl(path), '_blank'); } catch (e) { toast('เปิดรูปไม่ได้: ' + errMsg(e), true); }
 }
 const itemCell = j => `${esc(jobTitle(j))}${j.note ? `<div class="sub">${esc(j.note)}</div>` : ''}`;
 

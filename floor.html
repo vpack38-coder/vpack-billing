@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#2f6fd0">
+<title>โรงปั๊ม V-pack · รับงาน/ส่งยอด</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23ea580c'/%3E%3Crect x='18' y='12' width='28' height='12' rx='3' fill='%23fff'/%3E%3Crect x='28' y='24' width='8' height='14' fill='%23fff'/%3E%3Crect x='12' y='40' width='40' height='10' rx='3' fill='%23fff'/%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--p:#1d5fc4;--pk:#c2185b;--g:#3eaa4b;--r:#c6332c;--o:#ea580c;--bd:#c9d6e8;--bg:#eef4fc;--tx:#1b2433;--mu:#64748b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px Tahoma,Arial,sans-serif;color:var(--tx);background:var(--bg);padding-bottom:76px}
+button,input,select,textarea{font:inherit}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(180deg,#fff,#dbe9fa);border-bottom:1px solid #9dbbe3}
+header .lg svg{height:30px;width:auto;display:block}
+header .tt{font-weight:bold;color:var(--pk);font-size:16px;line-height:1.1}
+header .tt small{display:block;font-weight:normal;color:var(--mu);font-size:11px}
+header .sp{flex:1}
+.chip{border:1px solid #9dbbe3;background:#fff;border-radius:16px;padding:5px 10px;font-size:13px;color:#173f7a;white-space:nowrap}
+main{padding:10px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #1d5fc414}
+.card h2{margin:0 0 10px;font-size:16px;color:#173f7a}
+label.l{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,select,textarea{width:100%;border:1px solid #b9cbe4;border-radius:8px;padding:9px 10px;background:#fff;font-size:16px}
+textarea{min-height:60px}
+input:focus,select:focus,textarea:focus{outline:2px solid #a9c8f3;border-color:var(--p)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{border:1px solid #b9cbe4;background:#fff;border-radius:18px;padding:7px 12px;font-size:14px;cursor:pointer}
+.pill.on{background:var(--p);border-color:var(--p);color:#fff;font-weight:bold}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:13px;font-weight:bold;font-size:16px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#4b8de8,#1d5fc4)}
+.btn.g{background:linear-gradient(180deg,#58c266,#2f8f3b)}
+.btn.o{background:linear-gradient(180deg,#fb923c,#ea580c)}
+.btn.w{background:#fff;color:#173f7a;border:1px solid #b9cbe4}
+.btn.sm{display:inline-block;width:auto;padding:9px 14px;font-size:14px}
+.btn:disabled{opacity:.5}
+.photo{display:flex;gap:10px;align-items:center}
+.photo img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--bd)}
+.photo .btn{flex:1}
+.job{background:#fff;border:1px solid var(--bd);border-left:5px solid #f59e0b;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.job.run{border-left-color:#7c3aed}.job.done{border-left-color:var(--g)}
+.job .c{font-weight:bold;color:#173f7a}
+.job .t{font-size:16px;margin:2px 0}
+.job .m{font-size:13px;color:var(--mu);line-height:1.5}
+.job .q{font-size:18px;font-weight:bold}
+.job .acts{display:flex;gap:8px;margin-top:8px}
+.job .acts .btn{padding:10px}
+.st{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:bold}
+.st.w{background:#fef3c7;color:#92400e}.st.r{background:#ede9fe;color:#5b21b6}.st.d{background:#dcfce7;color:#166534}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid #9dbbe3;padding-bottom:env(safe-area-inset-bottom)}
+nav a{text-align:center;padding:8px 2px 7px;color:var(--mu);font-size:12.5px;position:relative;cursor:pointer}
+nav a .i{display:block;font-size:22px;line-height:1.1}
+nav a.on{color:var(--p);font-weight:bold;background:#eef4fc}
+nav a .b{position:absolute;top:4px;left:calc(50% + 8px);background:var(--r);color:#fff;border-radius:10px;font-size:11px;padding:0 6px;font-weight:bold}
+.empty{text-align:center;color:var(--mu);padding:30px 10px}
+.sheet{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end}
+.sheet .box{background:#fff;width:100%;border-radius:14px 14px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 4px;font-size:17px;color:#173f7a}
+#toast{position:fixed;left:10px;right:10px;top:54px;z-index:30;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#toast div{background:#111827;color:#fff;padding:10px 12px;border-radius:8px;text-align:center}
+#toast div.err{background:#b91c1c}
+#busy{position:fixed;inset:0;background:#fff9;z-index:40;display:none;place-items:center;font-weight:bold;color:#173f7a}
+#login{max-width:380px;margin:10vh auto;padding:0 12px}
+.big{font-size:22px;font-weight:bold;text-align:right}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg .pill{flex:1;text-align:center}
+</style>
+</head>
+<body>
+<div id="login" style="display:none">
+  <div class="card">
+    <div style="text-align:center;margin-bottom:8px" class="lgbox"></div>
+    <h2 style="text-align:center">โรงปั๊ม · รับงาน/ส่งยอด</h2>
+    <label class="l">อีเมล</label><input id="lgEmail" type="email" autocomplete="username">
+    <label class="l">รหัสผ่าน</label><input id="lgPass" type="password" autocomplete="current-password">
+    <div style="height:12px"></div>
+    <button class="btn" id="lgBtn">เข้าสู่ระบบ</button>
+    <div id="lgErr" style="color:var(--r);margin-top:8px;text-align:center"></div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <header>
+    <span class="lg lgbox"></span>
+    <div class="tt">โรงปั๊ม<small>รับงาน · ปั๊ม · ส่งยอด</small></div>
+    <span class="sp"></span>
+    <button class="chip" id="whoBtn">👷 เลือกชื่อ</button>
+    <button class="chip" id="refBtn">⟳</button>
+  </header>
+  <main id="view"></main>
+  <nav id="nav"></nav>
+</div>
+<div id="busy">กำลังบันทึก...</div>
+<div id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://jwytxvkisqumqathugcw.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_36cMgP_7waca9bEeHw5zWg__deJcow7';
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1216.69 625.25"><path fill="#3eaa4b" d="m181.16,485.42s199.16-178.08,374.15-296.52c154.65-104.65,421.09-235.52,473.74-172.37,56.2,67.44-172.38,263.61-172.38,263.61,0,0,134.19-139.92,89.46-178.1-49.86-42.53-248.59,48.88-371.96,128.97-218.88,142.12-304.41,243.45-428.11,373.34,0,0-3.95,4.97-9.87,4.35-5.92-.66-7.22-3.97-7.22-3.97C128.97,604.72,3.94,354.04,0,258.64c0,0-1.31-33.55,75.66-107.88,0,0,7.88-7.93,12.51-6.6,4.61,1.3,4.61,7.24,4.61,7.24,0,0,33.98,225.88,88.39,334.02Z"/><path fill="#c6332c" d="m321.74,482.7h93.12l-9.6,36.47h-93.12l9.6-36.47Z"/><path fill="#c6332c" d="m462.64,427.51h45.56l-3.6,14.57c9.71-6.41,18.79-10.99,27.26-13.8,8.48-2.74,17.57-4.13,27.27-4.13,18.63,0,33.59,5.16,44.92,15.49,11.33,10.31,16.99,25.74,16.99,46.2,0,25.75-9.8,47.55-29.44,65.28-16.82,15.19-36.73,22.77-59.69,22.77s-41.55-7.73-53.65-23.18l-18.92,74.54h-48.03l51.35-197.74Zm28.76,82.04c0,11.1,3.36,19.73,10.11,25.86,6.77,6.15,14.74,9.22,23.89,9.22,7.93,0,15.58-2.31,22.95-6.96,7.37-4.63,13.5-12.3,18.34-23.08,4.86-10.73,7.31-20.7,7.31-29.87,0-10.71-3.2-18.94-9.56-24.64-6.37-5.72-14.47-8.57-24.3-8.57-9.15,0-17.51,2.63-25.05,7.93-7.54,5.27-13.39,13.01-17.51,23.27-4.14,10.22-6.19,19.18-6.19,26.85Z"/><path fill="#c6332c" d="m704.81,467.34l-47.03-3.15c5.36-12.53,14.72-22.35,28.07-29.42,13.35-7.09,31.02-10.63,53.03-10.63s39.83,3.73,50.78,11.1c10.96,7.43,16.42,16.48,16.42,27.15,0,4.32-.46,8.91-1.4,13.73-.94,4.84-4.25,17.61-9.85,38.25-4.65,17.08-6.99,29.01-6.99,35.83,0,6.12,1.28,12.9,3.82,20.33h-46.52c-2.08-5.18-3.35-10.59-3.86-16.13-7,6.27-15.08,11.1-24.23,14.46-9.16,3.36-18.37,5.03-27.6,5.03-14.75,0-26.9-3.9-36.49-11.7-9.58-7.79-14.37-17.82-14.37-30.06,0-13.71,5.26-24.66,15.78-32.87,10.52-8.19,29.31-13.14,56.4-14.85,22.82-1.54,38.09-3.38,45.76-5.55,2-5.38,3-9.66,3-12.88,0-4.12-2.05-7.56-6.15-10.31-4.11-2.81-10.19-4.18-18.3-4.18-8.55,0-15.28,1.37-20.21,4.13-4.94,2.74-8.29,6.67-10.07,11.7Zm45.42,35.99c-2.9.65-6.75,1.24-11.53,1.78-24.06,2.33-39.79,5.76-47.16,10.29-5.24,3.23-7.86,7.63-7.86,13.11,0,4.52,2.01,8.34,6.04,11.42,4,3.13,9.29,4.69,15.87,4.69,7.24,0,14.08-1.42,20.49-4.26,6.4-2.85,11.2-6.49,14.37-10.99,3.17-4.44,6.01-11.4,8.47-20.87l1.3-5.17Z"/><path fill="#c6332c" d="m948.74,516.77l47.03,6.06c-7.71,16.65-19.12,29.33-34.24,38.03-15.1,8.68-32.61,13.03-52.51,13.03-22.74,0-40.75-5.42-54.08-16.28-13.3-10.86-19.97-25.84-19.97-44.85,0-15.53,4.04-30.21,12.09-44.03,8.03-13.84,20.18-24.72,36.38-32.68,16.22-7.95,34.01-11.91,53.36-11.91,21.01,0,37.8,4.5,50.3,13.43,12.54,8.98,19.59,20.77,21.13,35.4l-45.1,3.97c-1.14-8.06-4.18-13.97-9.19-17.81-5.02-3.79-11.56-5.7-19.67-5.7-9.32,0-18.04,2.74-26.14,8.27-8.1,5.53-14.33,13.8-18.67,24.81-4.32,11.01-6.49,21.33-6.49,30.92,0,8.4,2.57,14.85,7.67,19.41,5.12,4.52,11.53,6.81,19.19,6.81s15.08-2.23,22.21-6.72c7.11-4.46,12.67-11.19,16.68-20.16Z"/><path fill="#c6332c" d="m1017.98,570.53l51.34-197.26h48.04l-26.85,103.19,63.79-48.96h62.39l-71.35,51.38,38.22,91.64h-48.13l-24.72-66.68-33.65,24.27-11.07,42.41h-48.03Z"/></svg>`;
+const TYPES = ['ปั๊มไดคัท', 'ปั๊มปรุ', 'ปั๊มนูน', 'ปั๊มฟอยล์', 'ปั๊มเค', 'อื่น ๆ'];
+const UNITS = ['แผ่น', 'ใบ', 'ชิ้น', 'ดวง', 'เล่ม'];
+
+let sb = null;
+const DB = window.DB_OVERRIDE || {
+  init() { sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); },
+  async session() { const { data } = await sb.auth.getSession(); return data.session ? { email: data.session.user.email } : null; },
+  async login(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; return { email: data.user.email }; },
+  async logout() { await sb.auth.signOut(); },
+  async load() {
+    const since = new Date(Date.now() - 14 * 864e5).toISOString();
+    const [c, w, j] = await Promise.all([
+      sb.from('customers').select('id,name,active').order('name'),
+      sb.from('workers').select('*').eq('active', true).order('name'),
+      sb.from('jobs').select('*').or(`status.in.(รอปั๊ม,กำลังปั๊ม),finished_at.gte."${since}"`).order('recv_date')
+    ]);
+    for (const r of [c, w, j]) if (r.error) throw r.error;
+    return { customers: c.data, workers: w.data, jobs: j.data };
+  },
+  async addCustomer(name) { const { data, error } = await sb.from('customers').insert({ name, note: 'เพิ่มจากโรงปั๊ม' }).select('id').single(); if (error) throw error; return data.id; },
+  async addJob(row) { const { error } = await sb.from('jobs').insert(row); if (error) throw error; },
+  async rpc(fn, args) { const { error } = await sb.rpc(fn, args); if (error) throw error; },
+  async upload(path, blob) { const { error } = await sb.storage.from('job-photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error; },
+  async photoUrl(path) { const { data, error } = await sb.storage.from('job-photos').createSignedUrl(path, 600); if (error) throw error; return data.signedUrl; },
+  async notify(text) { try { await sb.functions.invoke('line-notify', { body: { text } }); } catch (e) { console.warn('notify', e); } }
+};
+
+const S = { tab: 'recv', data: { customers: [], workers: [], jobs: [] }, worker: '', f: { type: 'ปั๊มไดคัท', unit: 'แผ่น', cust: '', photo: null }, doneScope: 'today' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isNaN(n) ? 0 : n; };
+const fmt = v => num(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const pad = n => String(n).padStart(2, '0');
+const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const be = iso => { if (!iso) return ''; const [y, m, d] = String(iso).slice(0, 10).split('-'); return d + '/' + m + '/' + (+y + 543); };
+const hm = ts => { if (!ts) return ''; const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const days = iso => Math.floor((Date.parse(todayISO()) - Date.parse(iso)) / 864e5);
+const custName = id => (S.data.customers.find(c => c.id === id) || {}).name || '-';
+const title = j => { const t = j.job_type && j.job_type !== 'อื่น ๆ' ? j.job_type : '', d = j.description || ''; return !t || d.startsWith(t) ? d : t + ' ' + d; };
+const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+function toast(m, err) { const d = document.createElement('div'); d.textContent = m; if (err) d.className = 'err'; $('toast').innerHTML = ''; $('toast').appendChild(d); setTimeout(() => d.remove(), err ? 6000 : 2800); }
+async function busy(fn) { $('busy').style.display = 'grid'; try { return await fn(); } finally { $('busy').style.display = 'none'; } }
+
+document.querySelectorAll('.lgbox').forEach(e => e.innerHTML = LOGO);
+document.querySelector('#login .lgbox svg') && (document.querySelector('#login .lgbox svg').style.height = '60px');
+
+/* ---------- auth ---------- */
+async function start() {
+  DB.init();
+  const s = await DB.session();
+  if (s) enter(); else $('login').style.display = 'block';
+}
+$('lgBtn').onclick = async () => {
+  $('lgErr').textContent = '';
+  try { await DB.login($('lgEmail').value.trim(), $('lgPass').value); enter(); }
+  catch (e) { $('lgErr').textContent = /invalid/i.test(e.message) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : e.message; }
+};
+async function enter() {
+  $('login').style.display = 'none'; $('app').style.display = 'block';
+  S.worker = store.get('vb_worker');
+  await reload();
+  if (!S.worker) pickWorker();
+}
+async function reload() {
+  try { S.data = await DB.load(); render(); }
+  catch (e) { toast('โหลดข้อมูลไม่สำเร็จ: ' + e.message, true); }
+}
+$('refBtn').onclick = () => reload().then(() => toast('อัปเดตแล้ว'));
+$('whoBtn').onclick = () => pickWorker();
+setInterval(() => { if (document.visibilityState === 'visible' && !document.querySelector('.sheet')) reload(); }, 60000);
+
+function sheet(html) {
+  const m = document.createElement('div'); m.className = 'sheet';
+  m.innerHTML = `<div class="box">${html}</div>`;
+  m.onclick = e => { if (e.target === m) m.remove(); };
+  document.body.appendChild(m); return m;
+}
+function pickWorker() {
+  const m = sheet(`<h3>👷 คุณคือใคร?</h3><div style="color:var(--mu);font-size:13px;margin-bottom:10px">เลือกครั้งเดียว เครื่องนี้จะจำไว้</div>
+    ${S.data.workers.map(w => `<button class="btn w" style="margin-bottom:8px;text-align:left" data-n="${esc(w.name)}">${esc(w.name)} <span style="color:var(--mu);font-weight:normal;font-size:13px">${esc(w.role || '')}</span></button>`).join('')}
+    <button class="btn w" data-n="" style="margin-top:4px;color:var(--mu)">ปิด</button>`);
+  m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { if (b.dataset.n) { S.worker = b.dataset.n; store.set('vb_worker', S.worker); } m.remove(); render(); });
+}
+
+/* ---------- render ---------- */
+function render() {
+  $('whoBtn').textContent = '👷 ' + (S.worker ? S.worker.split(' ')[0] : 'เลือกชื่อ');
+  const J = S.data.jobs;
+  const pend = J.filter(j => j.status === 'รอปั๊ม' || j.status === 'กำลังปั๊ม').length;
+  $('nav').innerHTML = [['recv', '➕', 'รับงานเข้า', 0], ['pend', '🔧', 'งานค้าง', pend], ['done', '✅', 'ปั๊มเสร็จแล้ว', 0]]
+    .map(([k, i, t, b]) => `<a class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')"><span class="i">${i}</span>${t}${b ? `<span class="b">${b}</span>` : ''}</a>`).join('');
+  ({ recv: vRecv, pend: vPend, done: vDone })[S.tab]();
+}
+function go(t) { S.tab = t; render(); window.scrollTo(0, 0); }
+
+/* ---------- รับงานเข้า ---------- */
+function vRecv() {
+  const f = S.f;
+  const custs = S.data.customers.filter(c => c.active);
+  $('view').innerHTML = `<div class="card"><h2>📥 รับงานเข้า</h2>
+    <label class="l">ลูกค้า *</label>
+    <select id="rCust"><option value="">-- เลือกลูกค้า --</option>${custs.map(c => `<option value="${c.id}" ${f.cust === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="__new" ${f.cust === '__new' ? 'selected' : ''}>➕ ลูกค้าใหม่ (ไม่มีในรายชื่อ)</option></select>
+    <div id="newCustBox" style="display:${f.cust === '__new' ? 'block' : 'none'}"><label class="l">ชื่อลูกค้าใหม่</label><input id="rNewCust" placeholder="ชื่อบริษัท / ร้าน"></div>
+    <label class="l">เลขที่ใบส่งงาน / PO ของลูกค้า</label><input id="rPo" placeholder="เช่น PO.27353">
+    <label class="l">ประเภทงาน</label>
+    <div class="pills" id="rType">${TYPES.map(t => `<span class="pill ${f.type === t ? 'on' : ''}" data-v="${t}">${t}</span>`).join('')}</div>
+    <label class="l">ชื่องาน *</label><input id="rDesc" placeholder="เช่น Gift Voucher M Pass">
+    <label class="l">จำนวนที่รับมา *</label>
+    <div class="row2"><input id="rQty" inputmode="decimal" placeholder="0" class="big"><div class="pills" id="rUnit">${UNITS.map(u => `<span class="pill ${f.unit === u ? 'on' : ''}" data-v="${u}">${u}</span>`).join('')}</div></div>
+    <label class="l">ลูกค้าต้องการวันไหน (ถ้ามี) <b id="rDueBE" style="color:var(--p)"></b></label><input id="rDue" type="date">
+    <label class="l">รูปใบส่งงานของลูกค้า</label>
+    <div class="photo"><img id="rImg" style="display:${f.photo ? 'block' : 'none'}"><label class="btn w" style="text-align:center;margin:0">📷 ${f.photo ? 'ถ่ายใหม่' : 'ถ่ายรูป'}<input id="rFile" type="file" accept="image/*" capture="environment" style="display:none"></label></div>
+    <label class="l">หมายเหตุ</label><textarea id="rNote" placeholder="เช่น กระดาษมีรอยยับ, ลูกค้ารอรับ"></textarea>
+    <div style="height:14px"></div>
+    <button class="btn o" id="rSave">บันทึกรับงานเข้า</button>
+  </div>`;
+  if (f.photo) $('rImg').src = URL.createObjectURL(f.photo);
+  $('rCust').onchange = e => { f.cust = e.target.value; $('newCustBox').style.display = f.cust === '__new' ? 'block' : 'none'; };
+  const pills = (id, key) => $(id).querySelectorAll('.pill').forEach(p => p.onclick = () => { f[key] = p.dataset.v; $(id).querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x === p)); });
+  pills('rType', 'type'); pills('rUnit', 'unit');
+  $('rFile').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try { f.photo = await shrink(file); $('rImg').src = URL.createObjectURL(f.photo); $('rImg').style.display = 'block'; }
+    catch (err) { toast('อ่านรูปไม่ได้', true); }
+  };
+  $('rDue').onchange = e => { $('rDueBE').textContent = e.target.value ? '→ ' + be(e.target.value) : ''; };
+  $('rSave').onclick = saveRecv;
+}
+function shrink(file, max = 1400) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', 0.72);
+    };
+    img.onerror = rej; img.src = URL.createObjectURL(file);
+  });
+}
+async function saveRecv() {
+  const f = S.f;
+  if (!S.worker) return pickWorker();
+  const desc = $('rDesc').value.trim(), qty = num($('rQty').value);
+  if (!f.cust) return toast('กรุณาเลือกลูกค้า', true);
+  if (f.cust === '__new' && !$('rNewCust').value.trim()) return toast('กรุณาใส่ชื่อลูกค้าใหม่', true);
+  if (!desc) return toast('กรุณาใส่ชื่องาน', true);
+  if (!(qty > 0)) return toast('กรุณาใส่จำนวนที่รับมา', true);
+  try {
+    await busy(async () => {
+      let cid = f.cust, cname;
+      if (cid === '__new') { cname = $('rNewCust').value.trim(); cid = await DB.addCustomer(cname); } else cname = custName(cid);
+      let photo_path = null;
+      if (f.photo) { photo_path = todayISO().slice(0, 7) + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) + '.jpg'; await DB.upload(photo_path, f.photo); }
+      const row = { recv_date: todayISO(), customer_id: cid, po_no: $('rPo').value.trim() || null, job_type: f.type, description: desc,
+        qty_received: qty, qty, unit: f.unit, due_date: $('rDue').value || null, note: $('rNote').value.trim() || null,
+        photo_path, source: 'floor', received_by: S.worker, amount: 0 };
+      await DB.addJob(row);
+      DB.notify(`📥 โรงปั๊มรับงานเข้า\nลูกค้า: ${cname}\nงาน: ${title(row)}\nจำนวน: ${fmt(qty)} ${f.unit}${row.po_no ? '\nPO: ' + row.po_no : ''}${row.due_date ? '\nต้องการ: ' + be(row.due_date) : ''}${row.note ? '\nหมายเหตุ: ' + row.note : ''}\nรับโดย: ${S.worker}`);
+    });
+    toast('✅ บันทึกรับงานแล้ว');
+    S.f = { type: f.type, unit: f.unit, cust: '', photo: null };
+    await reload(); go('pend');
+  } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message, true); }
+}
+
+/* ---------- งานค้าง ---------- */
+function jobCard(j, mode) {
+  const run = j.status === 'กำลังปั๊ม', done = j.status === 'รอส่ง';
+  return `<div class="job ${run ? 'run' : done ? 'done' : ''}">
+    <div style="display:flex;justify-content:space-between;gap:8px"><span class="c">${esc(custName(j.customer_id))}</span><span class="st ${run ? 'r' : done ? 'd' : 'w'}">${done ? 'ปั๊มเสร็จ' : esc(j.status)}</span></div>
+    <div class="t">${esc(title(j))}</div>
+    ${done ? `<div class="q">ดี ${fmt(j.qty_good)} <span style="color:var(--r);font-size:15px">เสีย ${fmt(j.qty_waste)}</span> <span style="font-size:13px;font-weight:normal;color:var(--mu)">จากที่รับ ${fmt(j.qty_received)} ${esc(j.unit || '')}</span></div>`
+      : `<div class="q">${fmt(j.qty_received || j.qty)} <span style="font-size:14px;font-weight:normal">${esc(j.unit || '')}</span></div>`}
+    <div class="m">รับ ${be(j.recv_date)}${!done ? ` · ค้าง ${days(j.recv_date)} วัน` : ''}${j.po_no ? ' · ' + esc(j.po_no) : ''}${j.due_date ? ` · <b style="color:${j.due_date <= todayISO() ? 'var(--r)' : 'inherit'}">ต้องการ ${be(j.due_date)}</b>` : ''}
+      ${j.worker ? `<br>👷 ${esc(j.worker)}${run ? ' · เริ่ม ' + hm(j.started_at) : ''}${done ? ' · เสร็จ ' + be(j.finished_at) + ' ' + hm(j.finished_at) : ''}` : ''}
+      ${j.note ? `<br>📝 ${esc(j.note)}` : ''}</div>
+    <div class="acts">
+      ${j.photo_path ? `<button class="btn w sm" onclick="showPhoto('${j.photo_path}')">📷</button>` : ''}
+      ${mode === 'pend' && !run ? `<button class="btn sm" style="flex:1" onclick="startJob('${j.id}')">▶ เริ่มปั๊ม</button>` : ''}
+      ${mode === 'pend' ? `<button class="btn g sm" style="flex:1" onclick="finishJob('${j.id}')">✓ ปั๊มเสร็จ</button>` : ''}
+      ${(run || (done && !j.dn_no)) ? `<button class="btn w sm" onclick="undoJob('${j.id}')" title="ย้อนสถานะ">↶</button>` : ''}
+      ${done && j.dn_no ? `<span class="m" style="align-self:center">ออกใบส่งของแล้ว ${esc(j.dn_no)}</span>` : ''}
+    </div></div>`;
+}
+function vPend() {
+  const list = S.data.jobs.filter(j => j.status === 'รอปั๊ม' || j.status === 'กำลังปั๊ม')
+    .sort((a, b) => (a.status === 'กำลังปั๊ม' ? 0 : 1) - (b.status === 'กำลังปั๊ม' ? 0 : 1) || a.recv_date.localeCompare(b.recv_date));
+  $('view').innerHTML = list.length ? list.map(j => jobCard(j, 'pend')).join('') : '<div class="empty">🎉 ไม่มีงานค้าง</div>';
+}
+function vDone() {
+  let list = S.data.jobs.filter(j => j.finished_at && j.status !== 'รอปั๊ม' && j.status !== 'กำลังปั๊ม');
+  if (S.doneScope === 'today') list = list.filter(j => j.finished_at.slice(0, 10) === todayISO() || new Date(j.finished_at).toDateString() === new Date().toDateString());
+  list.sort((a, b) => String(b.finished_at).localeCompare(String(a.finished_at)));
+  $('view').innerHTML = `<div class="seg"><span class="pill ${S.doneScope === 'today' ? 'on' : ''}" onclick="S.doneScope='today';vDone()">วันนี้</span><span class="pill ${S.doneScope === 'all' ? 'on' : ''}" onclick="S.doneScope='all';vDone()">14 วันล่าสุด</span></div>`
+    + (list.length ? list.map(j => jobCard(j, 'done')).join('') : '<div class="empty">ยังไม่มีงานที่ปั๊มเสร็จ</div>');
+}
+async function showPhoto(path) {
+  try { const url = await DB.photoUrl(path); const m = sheet(`<img src="${url}" style="width:100%;border-radius:8px"><div style="height:8px"></div><button class="btn w">ปิด</button>`); m.querySelector('button').onclick = () => m.remove(); }
+  catch (e) { toast('เปิดรูปไม่ได้: ' + e.message, true); }
+}
+async function startJob(id) {
+  if (!S.worker) return pickWorker();
+  try { await busy(() => DB.rpc('floor_start', { p_job: id, p_worker: S.worker })); toast('▶ เริ่มปั๊มแล้ว'); await reload(); }
+  catch (e) { toast(e.message, true); }
+}
+function finishJob(id) {
+  if (!S.worker) return pickWorker();
+  const j = S.data.jobs.find(x => x.id === id), rec = num(j.qty_received || j.qty);
+  const m = sheet(`<h3>✓ ปั๊มเสร็จ</h3><div style="color:var(--mu);font-size:14px">${esc(custName(j.customer_id))} · ${esc(title(j))}<br>รับมา <b>${fmt(rec)} ${esc(j.unit || '')}</b></div>
+    <div class="row2"><div><label class="l">ปั๊มได้ (ดี)</label><input id="fGood" class="big" inputmode="decimal" value="${rec || ''}"></div>
+    <div><label class="l">เสีย</label><input id="fWaste" class="big" inputmode="decimal" value="0" style="color:var(--r)"></div></div>
+    <div id="fChk" style="font-size:13px;margin-top:6px"></div>
+    <label class="l">หมายเหตุ</label><input id="fNote" placeholder="เช่น ขอบเสีย 60 แผ่น ลูกค้าส่งมาเกิน">
+    <div style="height:12px"></div><button class="btn g" id="fOk">บันทึกส่งยอด</button><div style="height:8px"></div><button class="btn w" id="fX">ยกเลิก</button>`);
+  const chk = () => {
+    const g = num($('fGood').value), w = num($('fWaste').value), diff = rec - g - w;
+    $('fChk').innerHTML = rec ? (Math.abs(diff) < 1e-9 ? '<span style="color:var(--g)">✔ ดี + เสีย = จำนวนที่รับมา</span>'
+      : `<span style="color:var(--o)">⚠ ดี + เสีย = ${fmt(g + w)} ${diff > 0 ? 'ขาด' : 'เกิน'} ${fmt(Math.abs(diff))} จากที่รับมา</span>`) : '';
+  };
+  $('fGood').oninput = () => { if (rec) $('fWaste').value = Math.max(0, rec - num($('fGood').value)); chk(); };
+  $('fWaste').oninput = chk; chk();
+  $('fX').onclick = () => m.remove();
+  $('fOk').onclick = async () => {
+    const g = num($('fGood').value), w = num($('fWaste').value);
+    if (!(g >= 0) || $('fGood').value.trim() === '') return toast('กรุณาใส่จำนวนที่ปั๊มได้', true);
+    try {
+      await busy(() => DB.rpc('floor_finish', { p_job: id, p_worker: S.worker, p_good: g, p_waste: w, p_note: $('fNote').value.trim() }));
+      DB.notify(`✅ ปั๊มเสร็จ พร้อมส่ง\nลูกค้า: ${custName(j.customer_id)}\nงาน: ${title(j)}\nดี ${fmt(g)} / เสีย ${fmt(w)} ${j.unit || ''} (รับมา ${fmt(rec)})${$('fNote').value.trim() ? '\nหมายเหตุ: ' + $('fNote').value.trim() : ''}\nโดย: ${S.worker}`);
+      m.remove(); toast('✅ ส่งยอดเข้าระบบแล้ว'); await reload();
+    } catch (e) { toast(e.message, true); }
+  };
+}
+async function undoJob(id) {
+  if (!confirm('ย้อนสถานะงานนี้กลับ 1 ขั้น?')) return;
+  try { await busy(() => DB.rpc('floor_undo', { p_job: id })); toast('ย้อนสถานะแล้ว'); await reload(); }
+  catch (e) { toast(e.message, true); }
+}
+start();
+</script>
+</body>
+</html>
