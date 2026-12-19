@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>V-pack ใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล</title>
+<title>V-Stamp · ระบบงานโรงปั๊ม (ออฟฟิศ)</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%237c3aed'/%3E%3Cpath d='M20 16h18l8 8v24H20z' fill='%23fff'/%3E%3Cpath d='M25 30h16M25 36h16M25 42h10' stroke='%237c3aed' stroke-width='3'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -211,8 +211,8 @@ body:has(#login[style*=block]){overflow:auto}
 <body>
 
 <div id="login" class="card" style="display:none">
-  <h3 style="font-size:14px;color:var(--pk)">ระบบใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล</h3>
-  <div class="mu" style="margin-bottom:10px">V-pack งานปั๊ม — เข้าสู่ระบบ</div>
+  <h3 style="font-size:16px;color:var(--pk)">V-Stamp · ระบบงานโรงปั๊ม</h3>
+  <div class="mu" style="margin-bottom:10px">ระบบใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล งานปั๊ม — เข้าสู่ระบบ</div>
   <div class="f" style="margin-bottom:6px"><label>อีเมล</label><input id="lgEmail" type="email" autocomplete="username"></div>
   <div class="f" style="margin-bottom:10px"><label>รหัสผ่าน</label><input id="lgPass" type="password" autocomplete="current-password"></div>
   <button class="btn pri" id="lgBtn" style="width:100%">เข้าสู่ระบบ</button>
@@ -222,7 +222,7 @@ body:has(#login[style*=block]){overflow:auto}
 <div id="app" style="display:none">
 <div class="titlebar">
   <span id="appIco"></span>
-  <div class="ttl">ระบบใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล<small>งานปั๊ม (ไดคัท · ปรุ · นูน · ฟอยล์)</small></div>
+  <div class="ttl">V-Stamp · ระบบงานโรงปั๊ม<small>รับงาน · ปั๊ม · ใบส่งของ · ใบแจ้งหนี้ · ใบวางบิล · รับชำระ</small></div>
   <div class="sp"></div>
   <button class="btn sm" id="btnFloor" title="เปิดหน้าโรงปั๊มบนมือถือ">📱 หน้าโรงปั๊ม (QR)</button>
   <div class="brand" id="brandLogo"></div>
@@ -477,7 +477,7 @@ function render() {
   const item = ([k, t, ic]) => `<a class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${ICON[ic]}${t}${badge[k] ? `<span class="bdg">${badge[k]}</span>` : ''}</a>`;
   $('tabs').innerHTML = item(TABS[0]) + '<div class="grp">เอกสาร</div>' + TABS.slice(1, 6).map(item).join('') + '<div class="grp">รายงาน</div>' + item(TABS[6]) + '<div class="grp">ข้อมูลหลัก</div>' + item(TABS[7]);
   $('mini').innerHTML = `อยู่ในโรงปั๊ม <b>${c.shop}</b> งาน<br>พร้อมส่ง <b>${c.wait}</b> รายการ<br>ใบส่งของรอออกใบแจ้งหนี้ <b>${c.dnOpen}</b><br>ใบแจ้งหนี้รอวางบิล <b>${c.invOpen}</b><br>ค้างชำระ <b>${money(c.unpaidAmt)}</b><br>รอใบกำกับ (Autoflight) <b>${c.waitTax}</b> ใบ`;
-  $('statusbar').innerHTML = `<span>ผู้ใช้: ${esc(S.user?.email || '')}</span><span>วันที่ ${be(todayISO())}</span><span>ลูกค้า ${S.data.customers.filter(x => x.active).length} ราย</span><span>งานทั้งหมด ${S.data.jobs.length} รายการ</span><span id="liveSt" style="margin-left:auto"></span><span>V-pack Billing</span>`;
+  $('statusbar').innerHTML = `<span>ผู้ใช้: ${esc(S.user?.email || '')}</span><span>วันที่ ${be(todayISO())}</span><span>ลูกค้า ${S.data.customers.filter(x => x.active).length} ราย</span><span>งานทั้งหมด ${S.data.jobs.length} รายการ</span><span id="liveSt" style="margin-left:auto"></span><span>V-Stamp</span>`;
   drawStatus();
   ({ overview: vOverview, jobs: vJobs, dn: vDn, inv: vInv, bl: vBl, pay: vPay, rpt: vRpt, cust: vCust })[S.tab]();
 }
@@ -1058,7 +1058,7 @@ function rptDay(d) {
   const shop = D.jobs.filter(j => ['รอปั๊ม', 'กำลังปั๊ม'].includes(j.status)).sort((a, b) => a.recv_date.localeCompare(b.recv_date));
   const good = done.reduce((t, j) => t + num(j.qty_good), 0), waste = done.reduce((t, j) => t + num(j.qty_waste), 0);
   const allRecv = [...recv, ...recvOffice];
-  return rHead('รายงานประจำวัน — งานปั๊ม', 'วันที่ ' + be(d)) + rKpi([
+  return rHead('V-Stamp · รายงานประจำวัน', 'วันที่ ' + be(d)) + rKpi([
     ['รับงานเข้า', allRecv.length + ' งาน'], ['ปั๊มเสร็จ', done.length + ' งาน'], ['ยอดดี / เสีย', fmtQ(good) + ' / ' + fmtQ(waste) + ` <small>(${pct(waste, good + waste)})</small>`, waste ? '#b91c1c' : ''],
     ['ออกใบส่งของ', dns.length + ' ใบ · ' + money(dns.reduce((t, x) => t + dnAmount(x), 0))], ['ออกใบแจ้งหนี้', invs.length + ' ใบ · ' + money(invs.reduce((t, x) => t + num(x.total), 0))],
     ['รับชำระ', paid.length + ' ใบ · ' + money(paid.reduce((t, x) => t + num(x.paid_amount), 0)), '#166534'], ['ค้างในโรงปั๊ม', shop.length + ' งาน', shop.length ? '#c2410c' : '']])
@@ -1107,7 +1107,7 @@ function rptRange(a, b) {
   D.billings.filter(x => x.status !== 'ยกเลิก').forEach(x => push(x.created_at, x.doc_date, '📁 ออกใบวางบิล', x.bl_no, x.customer_id, money(x.total), (x.created_by || '').split('@')[0]));
   ev.sort((p, q) => String(p.ts).localeCompare(String(q.ts)));
   const tm = ts => ts && !String(ts).endsWith('T23:59:59') ? `${pad(new Date(ts).getHours())}:${pad(new Date(ts).getMinutes())}` : '-';
-  return rHead('รายงานระหว่างวันที่ — งานปั๊ม', `${be(a)} ถึง ${be(b)} (${days.length} วัน)`) + rKpi([
+  return rHead('V-Stamp · รายงานระหว่างวันที่', `${be(a)} ถึง ${be(b)} (${days.length} วัน)`) + rKpi([
     ['รับงานเข้า', recv.length + ' งาน'], ['ปั๊มเสร็จ', done.length + ' งาน'], ['ยอดดี / เสีย', fmtQ(good) + ' / ' + fmtQ(waste) + ` <small>(${pct(waste, good + waste)})</small>`, waste ? '#b91c1c' : ''],
     ['ออกใบส่งของ', dns.length + ' ใบ · ' + money(dns.reduce((t, x) => t + dnAmount(x), 0))], ['ออกใบแจ้งหนี้', invs.length + ' ใบ · ' + money(sum(invs, 'total')), '#1d4f9e'],
     ['รับชำระ', paid.length + ' ใบ · ' + money(sum(paid, 'paid_amount')), '#166534']])
@@ -1135,7 +1135,7 @@ function rptMonth(m) {
   const byR = {}; let wTot = 0;
   done.filter(j => num(j.qty_waste)).forEach(j => { const k = j.waste_reason || 'ไม่ระบุ'; byR[k] = (byR[k] || 0) + num(j.qty_waste); wTot += num(j.qty_waste); });
   const good = sum(done, 'qty_good');
-  return rHead('รายงานประจำเดือน — งานปั๊ม', 'เดือน ' + monthBE(m)) + rKpi([
+  return rHead('V-Stamp · รายงานประจำเดือน', 'เดือน ' + monthBE(m)) + rKpi([
     ['ยอดขาย (ก่อน VAT)', money(sum(invs, 'subtotal'))], ['VAT', money(sum(invs, 'vat'))], ['ยอดขายรวม', money(totAll), '#1d4f9e'],
     ['แบบมี VAT', vatI.length + ' ใบ · ' + money(sum(vatI, 'total'))], ['แบบไม่มี VAT', novI.length + ' ใบ · ' + money(sum(novI, 'total'))],
     ['รับชำระในเดือน', money(sum(paid, 'paid_amount')) + (sum(paid, 'wht_amount') ? ` <small>(หัก ณ ที่จ่าย ${money(sum(paid, 'wht_amount'))})</small>` : ''), '#166534'],
@@ -1162,7 +1162,7 @@ function rptAR() {
   const col = k => rows.reduce((s, [, r]) => s + r[k], 0);
   const m = v => v ? money(v) : '-';
   const totOpen = open.reduce((s, i) => s + num(i.total), 0);
-  return rHead('ลูกหนี้ค้างชำระ / อายุหนี้ — งานปั๊ม', 'ณ วันที่ ' + be(t)) + rKpi([
+  return rHead('V-Stamp · ลูกหนี้ค้างชำระ / อายุหนี้', 'ณ วันที่ ' + be(t)) + rKpi([
     ['ค้างชำระทั้งหมด', money(totOpen), '#1d4f9e'], ['ยังไม่ถึงกำหนด', money(col(0))], ['เกินกำหนด', money(totOpen - col(0)), '#b91c1c'],
     ['ส่งของแล้ว ยังไม่ออกใบแจ้งหนี้', unbilled.length + ' ใบ · ' + money(col(5)), '#c2410c']])
     + rTable('แยกตามลูกค้า (ยอดรวมตามใบแจ้งหนี้)', [['ลูกค้า'], ['ยังไม่ถึงกำหนด', 'r'], ['เกิน 1–30 วัน', 'r'], ['31–60 วัน', 'r'], ['61–90 วัน', 'r'], ['เกิน 90 วัน', 'r'], ['รวมค้างชำระ', 'r'], ['ส่งแล้วยังไม่ออกใบแจ้งหนี้', 'r']],

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#2f6fd0">
-<title>โรงปั๊ม V-pack · รับงาน/ส่งยอด</title>
+<title>V-Stamp · โรงปั๊ม (ช่าง)</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23ea580c'/%3E%3Crect x='18' y='12' width='28' height='12' rx='3' fill='%23fff'/%3E%3Crect x='28' y='24' width='8' height='14' fill='%23fff'/%3E%3Crect x='12' y='40' width='40' height='10' rx='3' fill='%23fff'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -71,7 +71,7 @@ nav a .b{position:absolute;top:4px;left:calc(50% + 8px);background:var(--r);colo
 <div id="login" style="display:none">
   <div class="card">
     <div style="text-align:center;margin-bottom:8px" class="lgbox"></div>
-    <h2 style="text-align:center">โรงปั๊ม · รับงาน/ส่งยอด</h2>
+    <h2 style="text-align:center">V-Stamp · โรงปั๊ม<br><small style="font-weight:normal;color:var(--mu);font-size:13px">รับงาน · ปั๊ม · ส่งยอด</small></h2>
     <label class="l">อีเมล</label><input id="lgEmail" type="email" autocomplete="username">
     <label class="l">รหัสผ่าน</label><input id="lgPass" type="password" autocomplete="current-password">
     <div style="height:12px"></div>
@@ -83,7 +83,7 @@ nav a .b{position:absolute;top:4px;left:calc(50% + 8px);background:var(--r);colo
 <div id="app" style="display:none">
   <header>
     <span class="lg lgbox"></span>
-    <div class="tt">โรงปั๊ม<small>รับงาน · ปั๊ม · ส่งยอด</small></div>
+    <div class="tt">V-Stamp<small>โรงปั๊ม · รับงาน · ส่งยอด</small></div>
     <span class="sp"></span>
     <button class="chip" id="whoBtn">👷 เลือกชื่อ</button>
     <button class="chip" id="refBtn">⟳</button>
@@ -303,7 +303,7 @@ async function saveRecv() {
         qty_received: qty, qty, unit: f.unit, due_date: $('rDue').value || null, note: $('rNote').value.trim() || null,
         photo_path, source: 'floor', received_by: S.worker, amount: 0 };
       await DB.addJob(row);
-      DB.notify(`📥 โรงปั๊มรับงานเข้า\nลูกค้า: ${cname}\nงาน: ${title(row)}\nจำนวน: ${fmt(qty)} ${f.unit}${row.po_no ? '\nPO: ' + row.po_no : ''}${row.due_date ? '\nต้องการ: ' + be(row.due_date) : ''}${foil ? '\nสีฟอยล์: ' + foil : ''}\nบล็อก: ${f.block}${row.block_ref ? ' (' + row.block_ref + ')' : ''}${BLOCK_NEW.includes(f.block) ? '\n⚠ ต้องแจ้งลูกค้าเรื่องค่าบล็อกก่อนทำ' : ''}${row.note ? '\nหมายเหตุ: ' + row.note : ''}\nรับโดย: ${S.worker}`);
+      DB.notify(`[V-Stamp] 📥 โรงปั๊มรับงานเข้า\nลูกค้า: ${cname}\nงาน: ${title(row)}\nจำนวน: ${fmt(qty)} ${f.unit}${row.po_no ? '\nPO: ' + row.po_no : ''}${row.due_date ? '\nต้องการ: ' + be(row.due_date) : ''}${foil ? '\nสีฟอยล์: ' + foil : ''}\nบล็อก: ${f.block}${row.block_ref ? ' (' + row.block_ref + ')' : ''}${BLOCK_NEW.includes(f.block) ? '\n⚠ ต้องแจ้งลูกค้าเรื่องค่าบล็อกก่อนทำ' : ''}${row.note ? '\nหมายเหตุ: ' + row.note : ''}\nรับโดย: ${S.worker}`);
     });
     toast('✅ บันทึกรับงานแล้ว');
     S.f = { types: [], unit: f.unit, cust: '', photo: null, block: '', foilAsk: false }; clearDraft();
@@ -385,7 +385,7 @@ function finishJob(id) {
     if ($('fBlock') && !ba) return toast('กรุณาเลือกว่าบล็อกเก็บไว้หรือคืนลูกค้า', true);
     try {
       await busy(() => DB.rpc('floor_finish', { p_job: id, p_worker: S.worker, p_good: g, p_waste: w, p_note: $('fNote').value.trim(), p_waste_reason: w > 0 ? wr : null, p_block_after: ba || null }));
-      DB.notify(`✅ ปั๊มเสร็จ พร้อมส่ง\nลูกค้า: ${custName(j.customer_id)}\nงาน: ${title(j)}\nดี ${fmt(g)} / เสีย ${fmt(w)} ${j.unit || ''} (รับมา ${fmt(rec)})${w > 0 ? '\nเสียเพราะ: ' + wr : ''}${ba ? '\nบล็อก: ' + ba : ''}${$('fNote').value.trim() ? '\nหมายเหตุ: ' + $('fNote').value.trim() : ''}\nโดย: ${S.worker}`);
+      DB.notify(`[V-Stamp] ✅ ปั๊มเสร็จ พร้อมส่ง\nลูกค้า: ${custName(j.customer_id)}\nงาน: ${title(j)}\nดี ${fmt(g)} / เสีย ${fmt(w)} ${j.unit || ''} (รับมา ${fmt(rec)})${w > 0 ? '\nเสียเพราะ: ' + wr : ''}${ba ? '\nบล็อก: ' + ba : ''}${$('fNote').value.trim() ? '\nหมายเหตุ: ' + $('fNote').value.trim() : ''}\nโดย: ${S.worker}`);
       m.remove(); toast('✅ ส่งยอดเข้าระบบแล้ว'); await reload();
     } catch (e) { toast(e.message, true); }
   };
