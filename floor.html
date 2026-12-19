@@ -109,7 +109,7 @@ const UNITS = ['แผ่น', 'ใบ', 'ชิ้น', 'ดวง', 'เล่
 
 let sb = null;
 const DB = window.DB_OVERRIDE || {
-  init() { sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); },
+  init() { sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { RECOVERY = true; setTimeout(afterRecovery, 300); } }); },
   async session() { const { data } = await sb.auth.getSession(); return data.session ? { email: data.session.user.email } : null; },
   async login(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; return { email: data.user.email }; },
   async resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; },
@@ -156,6 +156,9 @@ document.querySelector('#login .lgbox svg') && (document.querySelector('#login .
 
 /* ---------- ลืมรหัสผ่าน / เปลี่ยนรหัสผ่าน ---------- */
 let RECOVERY = /type=recovery/.test(location.hash);
+const LINK_ERR = /error_code=otp_expired|error=access_denied/.test(location.hash);
+window.addEventListener('DOMContentLoaded', () => {});
+function showLinkErr() { if (!LINK_ERR) return; history.replaceState(null, '', location.pathname + location.search); const e = document.getElementById('lgErr'); if (e) e.textContent = 'ลิงก์ในอีเมลใช้ไปแล้วหรือหมดอายุ — พิมพ์อีเมลแล้วกด "ลืมรหัสผ่าน?" เพื่อขอลิงก์ใหม่ (ลิงก์ใช้ได้ครั้งเดียว)'; }
 function pwBox(title, sub) {
   return new Promise(res => {
     const m = document.createElement('div');
@@ -183,8 +186,10 @@ async function forgotPw() {
   try { await DB.resetPassword(email); err.style.color = '#166534'; err.textContent = 'ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ ' + email + ' แล้ว — เปิดอีเมลแล้วกดลิงก์ (เช็กในจดหมายขยะด้วย)'; }
   catch (e) { err.textContent = 'ส่งไม่สำเร็จ: ' + (e.message || e); }
 }
+let recShown = false;
 async function afterRecovery() {
-  if (!RECOVERY) return;
+  if (!RECOVERY || recShown || !document.getElementById('app') || document.getElementById('app').style.display === 'none') return;
+  recShown = true;
   RECOVERY = false; history.replaceState(null, '', location.pathname + location.search);
   if (await pwBox('ตั้งรหัสผ่านใหม่', 'คุณเข้ามาจากลิงก์ลืมรหัสผ่าน กรุณาตั้งรหัสผ่านใหม่')) alert('ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว');
 }
@@ -192,7 +197,7 @@ async function afterRecovery() {
 async function start() {
   DB.init();
   const s = await DB.session();
-  if (s) { await enter(); afterRecovery(); } else $('login').style.display = 'block';
+  if (s) { await enter(); afterRecovery(); } else { $('login').style.display = 'block'; showLinkErr(); }
 }
 $('lgBtn').onclick = async () => {
   $('lgErr').textContent = '';
