@@ -216,6 +216,7 @@ body:has(#login[style*=block]){overflow:auto}
   <div class="f" style="margin-bottom:6px"><label>อีเมล</label><input id="lgEmail" type="email" autocomplete="username"></div>
   <div class="f" style="margin-bottom:10px"><label>รหัสผ่าน</label><input id="lgPass" type="password" autocomplete="current-password"></div>
   <button class="btn pri" id="lgBtn" style="width:100%">เข้าสู่ระบบ</button>
+  <div style="text-align:right;margin-top:6px"><a href="javascript:void 0" onclick="forgotPw()" style="font-size:12px;color:var(--p)">ลืมรหัสผ่าน?</a></div>
   <div id="lgErr" style="color:var(--r);margin-top:6px"></div>
 </div>
 
@@ -233,6 +234,7 @@ body:has(#login[style*=block]){overflow:auto}
   <span class="sp"></span>
   <span class="who" id="who"></span>
   <button class="btn sm" id="btnReload">⟳ โหลดข้อมูลใหม่</button>
+  <button class="btn sm" id="btnPw">🔑 เปลี่ยนรหัสผ่าน</button>
   <button class="btn sm" id="btnLogout">⏻ ออกจากระบบ</button>
 </div>
 <div class="body">
@@ -285,6 +287,8 @@ const DB = window.DB_OVERRIDE || {
   init() { sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); },
   async session() { const { data } = await sb.auth.getSession(); return data.session ? { email: data.session.user.email } : null; },
   async login(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; return { email: data.user.email }; },
+  async resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; },
+  async updatePassword(pw) { const { error } = await sb.auth.updateUser({ password: pw }); if (error) throw error; },
   async logout() { await sb.auth.signOut(); },
   async load() {
     const tbl = async (t, order) => {
@@ -385,12 +389,47 @@ function bahtText(amount) {
   return (num(amount) < 0 ? 'ลบ' : '') + (baht ? read(baht) + 'บาท' : '') + (st ? six(st, false) + 'สตางค์' : 'ถ้วน');
 }
 
+
+/* ---------- ลืมรหัสผ่าน / เปลี่ยนรหัสผ่าน ---------- */
+let RECOVERY = /type=recovery/.test(location.hash);
+function pwBox(title, sub) {
+  return new Promise(res => {
+    const m = document.createElement('div');
+    m.style.cssText = 'position:fixed;inset:0;background:#0007;z-index:60;display:flex;align-items:center;justify-content:center;padding:12px';
+    m.innerHTML = `<div style="background:#fff;border-radius:10px;padding:16px;width:100%;max-width:360px;font-family:Tahoma">
+      <div style="font-weight:bold;font-size:16px;color:#173f7a;margin-bottom:4px">${title}</div><div style="font-size:13px;color:#64748b;margin-bottom:10px">${sub}</div>
+      <input id="npw1" type="password" placeholder="รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)" autocomplete="new-password" style="width:100%;margin-bottom:8px;box-sizing:border-box">
+      <input id="npw2" type="password" placeholder="พิมพ์รหัสผ่านใหม่อีกครั้ง" autocomplete="new-password" style="width:100%;margin-bottom:10px;box-sizing:border-box">
+      <div id="npwErr" style="color:#b91c1c;font-size:13px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-x>ยกเลิก</button><button class="btn pri" data-ok>บันทึกรหัสผ่านใหม่</button></div></div>`;
+    document.body.appendChild(m);
+    m.querySelector('[data-x]').onclick = () => { m.remove(); res(false); };
+    m.querySelector('[data-ok]').onclick = async () => {
+      const a = m.querySelector('#npw1').value, b = m.querySelector('#npw2').value, er = m.querySelector('#npwErr');
+      if (a.length < 6) return er.textContent = 'รหัสผ่านต้องมีอย่างน้อย 6 ตัว';
+      if (a !== b) return er.textContent = 'รหัสผ่าน 2 ช่องไม่ตรงกัน';
+      try { await DB.updatePassword(a); m.remove(); res(true); } catch (e) { er.textContent = e.message || String(e); }
+    };
+  });
+}
+async function forgotPw() {
+  const email = (document.getElementById('lgEmail').value || '').trim();
+  const err = document.getElementById('lgErr');
+  if (!email) { err.textContent = 'พิมพ์อีเมลก่อน แล้วกด "ลืมรหัสผ่าน" อีกครั้ง'; return; }
+  try { await DB.resetPassword(email); err.style.color = '#166534'; err.textContent = 'ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ ' + email + ' แล้ว — เปิดอีเมลแล้วกดลิงก์ (เช็กในจดหมายขยะด้วย)'; }
+  catch (e) { err.textContent = 'ส่งไม่สำเร็จ: ' + (e.message || e); }
+}
+async function afterRecovery() {
+  if (!RECOVERY) return;
+  RECOVERY = false; history.replaceState(null, '', location.pathname + location.search);
+  if (await pwBox('ตั้งรหัสผ่านใหม่', 'คุณเข้ามาจากลิงก์ลืมรหัสผ่าน กรุณาตั้งรหัสผ่านใหม่')) alert('ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว');
+}
 /* ======================= auth / load ======================= */
 async function start() {
   try { DB.init(); } catch (e) { $('login').style.display = 'block'; $('lgErr').textContent = 'เชื่อมต่อ Supabase ไม่ได้: ' + errMsg(e); return; }
   if (SUPABASE_URL.includes('YOUR-PROJECT') && !window.DB_OVERRIDE) { $('login').style.display = 'block'; $('lgErr').textContent = 'ยังไม่ได้ใส่ SUPABASE_URL / SUPABASE_KEY ในไฟล์'; return; }
   const s = await DB.session();
-  if (s) enter(s); else $('login').style.display = 'block';
+  if (s) { await enter(s); afterRecovery(); } else $('login').style.display = 'block';
 }
 async function doLogin() {
   $('lgErr').textContent = '';
@@ -444,6 +483,7 @@ $('lgBtn').onclick = doLogin;
 $('lgPass').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
 $('btnReload').onclick = () => reload().then(() => toast('โหลดข้อมูลแล้ว'));
 $('btnLogout').onclick = async () => { await DB.logout(); location.reload(); };
+$('btnPw').onclick = async () => { if (await pwBox('เปลี่ยนรหัสผ่าน', 'บัญชี ' + (S.user?.email || ''))) toast('เปลี่ยนรหัสผ่านแล้ว'); };
 
 /* ======================= render ======================= */
 const ICON = {
